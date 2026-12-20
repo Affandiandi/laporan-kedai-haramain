@@ -158,7 +158,7 @@ pre{white-space:pre-wrap;background:#161618;border:1px solid var(--bd);border-ra
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDjvMcP4U873OVJRAl2ClFbl-JUz_v2uag",
@@ -172,7 +172,7 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const db = getFirestore(app);
+const db = initializeFirestore(app, { experimentalForceLongPolling: true, useFetchStreams: false });
 
 // ===== Helper & State Memori (disinkronkan real-time ke Firestore) =====
 const $=id=>document.getElementById(id);
@@ -222,7 +222,7 @@ function SV(k,v,immediate=false){
       setSync("Tersinkron Real-Time","var(--ok)");
     }catch(err){
       console.error("Firestore write error:",k,err);
-      setSync("Gagal simpan (cek Rules)","#ff8a7a");
+      setSync("Gagal simpan: "+(err.code||err.message),"#ff8a7a");
     }
   };
   if(immediate)write();
@@ -433,7 +433,7 @@ function loadMonth(m){
         }
         isRemote=false;
       }
-    },err=>{console.error("month snapshot err:",err);setSync("Error baca bulan","#ff8a7a")});
+    },err=>{console.error("month snapshot err:",err);setSync("Error bulan: "+(err.code||err.message),"#ff8a7a")});
   }
 }
 const save=(imm=false)=>SV(KM(M),D,imm);
@@ -551,7 +551,7 @@ function startRealtimeSync(){
     }
     setSync("Tersinkron Real-Time","var(--ok)");
     isRemote=false;
-  },err=>{console.error(err);setSync("Gagal sync (cek Rules)","#ff8a7a")}));
+  },err=>{console.error(err);setSync("Error sync: "+(err.code||err.message),"#ff8a7a")}));
 
   // 2. Laporan Harian Tersimpan
   unsubs.push(onSnapshot(docMap["hrm_laporan"](),snap=>{
@@ -563,7 +563,7 @@ function startRealtimeSync(){
     }
     paintList();
     isRemote=false;
-  },err=>{console.error(err);setSync("Gagal sync (cek Rules)","#ff8a7a")}));
+  },err=>{console.error(err);setSync("Error sync: "+(err.code||err.message),"#ff8a7a")}));
 
   // 3. Saldo Bulanan
   unsubs.push(onSnapshot(docMap["hrm_saldo"](),snap=>{
@@ -575,7 +575,7 @@ function startRealtimeSync(){
       else if(pg==="sm")rr();
     }
     isRemote=false;
-  },err=>{console.error(err);setSync("Gagal sync (cek Rules)","#ff8a7a")}));
+  },err=>{console.error(err);setSync("Error sync: "+(err.code||err.message),"#ff8a7a")}));
 
   // 4. Draft Input Harian (hanya terapkan jika user sedang tidak mengetik di input)
   unsubs.push(onSnapshot(docMap["hrm_draft"](),snap=>{
