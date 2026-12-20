@@ -158,7 +158,7 @@ pre{white-space:pre-wrap;background:#161618;border:1px solid var(--bd);border-ra
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { initializeFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, collection, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDjvMcP4U873OVJRAl2ClFbl-JUz_v2uag",
@@ -190,6 +190,8 @@ const timers={};
 let unsubs=[];
 let unsubMonth=null;
 let isRemote=false;
+let pendingRemoteDraft=null;
+const writeChains={};
 
 const docMap={
   "hrm_laporan": () => doc(db,"kedai_haramain","laporan"),
@@ -199,28 +201,24 @@ const docMap={
 };
 const getDocRef=k=>{
   if(docMap[k])return docMap[k]();
-  if(k.startsWith("kh:m:")){const mid=String(k.slice(5)||"").trim();if(!mid)return null;return doc(db,"kedai_haramain","months",mid);}
+  if(k.startsWith("kh:m:")){const mid=String(k.slice(5)||"").trim();if(!mid)return null;return doc(collection(db,"kedai_haramain","months"),mid);}
   return null;
 };
 
 
-function cleanForFirestore(val){
+function cleanForFirestore(val, seen=new WeakSet()){
   if(val === null || val === undefined) return null;
   if(typeof val === "number") return Number.isFinite(val) ? val : 0;
   if(typeof val === "string" || typeof val === "boolean") return val;
-  if(Array.isArray(val)){
-    const arr = [];
-    for(let i = 0; i < val.length; i++){
-      const c = cleanForFirestore(val[i]);
-      arr.push(c === undefined ? "" : c);
-    }
-    return arr;
-  }
+  if(typeof val === "function" || typeof val === "symbol" || typeof val === "bigint") return null;
   if(typeof val === "object"){
+    if(seen.has(val)) return null;
+    seen.add(val);
+    if(Array.isArray(val)) return val.map(v=>cleanForFirestore(v,seen));
     const out = {};
     for(const [k,v] of Object.entries(val)){
-      if(v === undefined || typeof v === "function") continue;
-      out[k] = cleanForFirestore(v);
+      if(v === undefined || typeof v === "function" || typeof v === "symbol") continue;
+      out[k] = cleanForFirestore(v,seen);
     }
     return out;
   }
@@ -238,20 +236,23 @@ function SV(k,v,immediate=false){
   if(isRemote||!auth.currentUser)return;
   const ref=getDocRef(k);
   if(!ref)return;
-  setSync("Menyimpan...","var(--ac)");
   clearTimeout(timers[k]);
-  const write=async()=>{
-    try{
-      const payload = cleanForFirestore(v);
+  const payload=cleanForFirestore(v);
+  const write=()=>{
+    setSync("Menyimpan...","var(--ac)");
+    // Serialisasi penulisan per dokumen agar request lama tidak menimpa data terbaru.
+    writeChains[k]=(writeChains[k]||Promise.resolve()).catch(()=>{}).then(async()=>{
+      if(!auth.currentUser) return;
       await setDoc(ref,{data:payload,updatedAt:Date.now()},{merge:true});
+    }).then(()=>{
       setSync("Tersinkron Real-Time","var(--ok)");
-    }catch(err){
-      console.error("Firestore write error:",k,err);
+    }).catch(err=>{
+      console.error("Firestore write error:",k,err, payload);
       setSync("Gagal simpan ["+k+"]: "+(err.code||err.message),"#ff8a7a");
-    }
+    });
   };
-  if(immediate)write();
-  else timers[k]=setTimeout(write,450);
+  if(immediate) write();
+  else timers[k]=setTimeout(write,350);
 }
 
 for(let i=1;i<=31;i++)$("tgl").add(new Option(i,i));
@@ -563,7 +564,24 @@ document.addEventListener("click",e=>{
 
 if(window.visualViewport){const vv=window.visualViewport;const pos=()=>{if(!auth.currentUser)return;const v=Math.max(0,window.innerHeight-vv.height-vv.offsetTop)+"px";$("bar").style.bottom=v;$("bar2").style.bottom=v};vv.addEventListener("resize",pos);vv.addEventListener("scroll",pos);pos()}
 
+
+// Terapkan draft dari perangkat lain setelah pengguna selesai mengetik.
+document.addEventListener("focusout",e=>{
+  if(!e.target.closest("#pg_in")) return;
+  setTimeout(()=>{
+    if(!pendingRemoteDraft) return;
+    if(document.activeElement && document.activeElement.closest("#pg_in")) return;
+    const draft=pendingRemoteDraft;
+    pendingRemoteDraft=null;
+    isRemote=true;
+    try{mem["hrm_draft"]=draft;setState(draft);render();}
+    finally{isRemote=false;}
+  },0);
+});
+
 function clearListeners(){
+  pendingRemoteDraft=null;
+  Object.values(timers).forEach(clearTimeout);
   unsubs.forEach(fn=>fn());
   unsubs=[];
   if(unsubMonth){unsubMonth();unsubMonth=null}
@@ -616,15 +634,22 @@ function startRealtimeSync(){
 
   // 4. Draft Input Harian (hanya terapkan jika user sedang tidak mengetik di input)
   unsubs.push(onSnapshot(docMap["hrm_draft"](),snap=>{
-    if(document.activeElement && document.activeElement.closest("#pg_in")) return;
-    isRemote=true;
-    if(snap.exists()&&snap.data().data){
-      mem["hrm_draft"]=snap.data().data;
-      setState(snap.data().data);
-      render();
+    if(!snap.exists() || !snap.data().data) return;
+    const remoteDraft=snap.data().data;
+    // Jangan menimpa input yang sedang aktif; simpan pembaruan remote dan terapkan saat blur.
+    if(document.activeElement && document.activeElement.closest("#pg_in")){
+      pendingRemoteDraft=remoteDraft;
+      return;
     }
-    isRemote=false;
-  },err=>console.error(err)));
+    isRemote=true;
+    try{
+      pendingRemoteDraft=null;
+      mem["hrm_draft"]=remoteDraft;
+      setState(remoteDraft);
+      render();
+      setSync("Tersinkron Real-Time","var(--ok)");
+    }finally{isRemote=false;}
+  },err=>{console.error("draft snapshot error:",err);setSync("Error draft: "+(err.code||err.message),"#ff8a7a")}));
 
   render();
 }
