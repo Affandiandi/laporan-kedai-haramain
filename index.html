@@ -52,78 +52,124 @@ textarea{width:100%;height:260px;background:#161618;color:var(--tx);border:1px s
 .acts .hp{color:#ff8a7a}
 pre{white-space:pre-wrap;background:#161618;border:1px solid var(--bd);border-radius:9px;padding:9px;font:12px/1.4 ui-monospace,monospace;margin:8px 0 0}
 .empty{color:var(--mu);text-align:center;padding:30px 0}
-.hide{display:none}
+.hide{display:none!important}
 .dy{border-top:1px solid var(--bd);padding-top:6px;margin-top:6px}.dy:first-child{border:0;margin:0;padding:0}
 .mr>*{flex:1}.mr .w{flex:0 0 auto}.mr .s{flex:0 0 96px}.mr .nn{flex:0 0 74px;text-align:right;color:var(--ac)}.mr .q{flex:0 0 58px}.kv .d{flex:0 0 112px}
 .dr input,.dr select{padding:8px 4px;font-size:13px}.dr .sb,.dr .sb2{flex:1 1 0}.dr .sr{flex:1.2 1 0}
 .cr input,.cr select{padding:9px 5px;font-size:13px}.cr .c1{flex:0 0 54px}.cr .c2{flex:0 0 96px}.cr .c3{flex:1 1 0}
+.auth-wrap{max-width:400px;margin:48px auto 0}
+.auth-wrap label{display:block;flex:none;margin:10px 0 4px;color:var(--mu);font-size:13px}
+.auth-err{color:#ff8a7a;font-size:13px;margin-top:8px;min-height:18px}
+.top-bar{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.logout-btn{background:#3a3a41;color:#ff8a7a;padding:8px 12px;font-size:13px;font-weight:600;white-space:nowrap}
+.user-sub{color:var(--mu);font-size:12px;margin-bottom:10px}
 </style>
 </head>
 <body>
-<h1>Kedai Haramain</h1>
-<div class="sub">Laporan harian &amp; keuangan bulanan · tersimpan otomatis di perangkat</div>
-<div class="tabs" id="mode"><button data-m="0">Harian</button><button data-m="1">Bulanan</button></div>
-<div class="mn hide" id="mn"><button class="nb" id="pv">‹</button><input type="month" id="mon"><button class="nb" id="nx">›</button></div>
-<div class="tabs" id="sub"></div>
 
-<div id="pg_in">
-<div class="card"><h2>Tanggal</h2>
-<div class="g4" style="grid-template-columns:1fr 2fr 1.3fr">
-<select id="tgl"></select><select id="bln"></select><input id="thn" type="number" inputmode="numeric">
-</div></div>
-
-<div class="card"><h2>Pengeluaran Umum</h2>
-<div class="row"><label>Ayam</label><input id="ayam" class="n" inputmode="numeric" placeholder="0"><button class="st" id="s_ayam">Belum</button></div>
-<div class="row"><label>Atoroh</label><input id="atoroh" class="n" inputmode="numeric" placeholder="0"><button class="st" id="s_atoroh">Belum</button></div>
-<div class="row"><label>Wirek</label><input id="wirek" class="n" inputmode="numeric" placeholder="0"></div>
-<div class="row"><label>Masak Pagi</label><input id="masak" class="n" inputmode="numeric" placeholder="0"></div>
-<div class="tot emp"><span>Total Pengeluaran Umum</span><b id="tUmum" style="color:var(--ac)">0</b></div>
+<div id="auth-gate" class="auth-wrap">
+  <div class="card">
+    <h1>Login Kedai Haramain</h1>
+    <div class="sub">Masuk dengan Email &amp; Password untuk membuka laporan</div>
+    <form id="login-form">
+      <label for="auth-email">Email</label>
+      <input id="auth-email" type="email" autocomplete="email" required placeholder="admin@kedaiharamain.com">
+      <label for="auth-pass">Password</label>
+      <input id="auth-pass" type="password" autocomplete="current-password" required placeholder="••••••••">
+      <button id="login-btn" type="submit" class="tabs on" style="width:100%;margin-top:14px;padding:12px;font-size:15px;border-radius:10px">Masuk</button>
+      <div id="auth-err" class="auth-err"></div>
+    </form>
+  </div>
 </div>
 
-<div class="card"><h2>Gaji Karyawan</h2><div id="gaji"></div>
-<div class="tot emp"><span>Total Gaji</span><b id="tGaji2" style="color:var(--ac)">0</b></div></div>
+<div id="app-shell" class="hide">
+  <div class="top-bar">
+    <div>
+      <h1>Kedai Haramain</h1>
+      <div class="user-sub" id="user-email"></div>
+    </div>
+    <button id="logout-btn" type="button" class="logout-btn">Logout</button>
+  </div>
+  <div class="sub">Laporan harian &amp; keuangan bulanan · tersimpan otomatis di perangkat</div>
+  <div class="tabs" id="mode"><button data-m="0">Harian</button><button data-m="1">Bulanan</button></div>
+  <div class="mn hide" id="mn"><button class="nb" id="pv">‹</button><input type="month" id="mon"><button class="nb" id="nx">›</button></div>
+  <div class="tabs" id="sub"></div>
 
-<div class="card"><h2>Pengeluaran Harian</h2><div id="peng"></div>
-<button class="add" id="addp">+ Tambah Pengeluaran</button></div>
+  <div id="pg_in">
+  <div class="card"><h2>Tanggal</h2>
+  <div class="g4" style="grid-template-columns:1fr 2fr 1.3fr">
+  <select id="tgl"></select><select id="bln"></select><input id="thn" type="number" inputmode="numeric">
+  </div></div>
 
-<div class="card"><h2>Penjualan, Stok &amp; Order</h2>
-<div class="row"><label>Jual Ayam</label><input id="jAyam" inputmode="numeric"></div>
-<div class="row"><label>Jual Wirek</label><input id="jWirek" inputmode="numeric"></div>
-<div class="row"><label>Stok Ayam</label><input id="sAyam" inputmode="numeric"></div>
-<div class="row"><label>Stok Wirek</label><input id="sWirek" inputmode="numeric"></div>
-<div class="row"><label>Order Ayam</label><input id="oAyam" inputmode="numeric"></div>
-<div class="row"><label>Order Wirek</label><input id="oWirek" inputmode="numeric"></div>
+  <div class="card"><h2>Pengeluaran Umum</h2>
+  <div class="row"><label>Ayam</label><input id="ayam" class="n" inputmode="numeric" placeholder="0"><button class="st" id="s_ayam">Belum</button></div>
+  <div class="row"><label>Atoroh</label><input id="atoroh" class="n" inputmode="numeric" placeholder="0"><button class="st" id="s_atoroh">Belum</button></div>
+  <div class="row"><label>Wirek</label><input id="wirek" class="n" inputmode="numeric" placeholder="0"></div>
+  <div class="row"><label>Masak Pagi</label><input id="masak" class="n" inputmode="numeric" placeholder="0"></div>
+  <div class="tot emp"><span>Total Pengeluaran Umum</span><b id="tUmum" style="color:var(--ac)">0</b></div>
+  </div>
+
+  <div class="card"><h2>Gaji Karyawan</h2><div id="gaji"></div>
+  <div class="tot emp"><span>Total Gaji</span><b id="tGaji2" style="color:var(--ac)">0</b></div></div>
+
+  <div class="card"><h2>Pengeluaran Harian</h2><div id="peng"></div>
+  <button class="add" id="addp">+ Tambah Pengeluaran</button></div>
+
+  <div class="card"><h2>Penjualan, Stok &amp; Order</h2>
+  <div class="row"><label>Jual Ayam</label><input id="jAyam" inputmode="numeric"></div>
+  <div class="row"><label>Jual Wirek</label><input id="jWirek" inputmode="numeric"></div>
+  <div class="row"><label>Stok Ayam</label><input id="sAyam" inputmode="numeric"></div>
+  <div class="row"><label>Stok Wirek</label><input id="sWirek" inputmode="numeric"></div>
+  <div class="row"><label>Order Ayam</label><input id="oAyam" inputmode="numeric"></div>
+  <div class="row"><label>Order Wirek</label><input id="oWirek" inputmode="numeric"></div>
+  </div>
+
+  <div class="card"><h2>Bersih &amp; Kotor</h2>
+  <div class="row"><label>Bersih</label><input id="bersih" class="n" inputmode="numeric" placeholder="0"></div>
+  <div class="tot"><span>Total pengeluaran umum</span><b id="tUmum2">0</b></div>
+  <div class="tot"><span>Total gaji</span><b id="tGaji">0</b></div>
+  <div class="tot"><span>Total pengeluaran harian</span><b id="tPeng">0</b></div>
+  <div class="tot"><span>Kotor</span><b id="tKotor" style="color:var(--ac)">0</b></div>
+  <div class="row" style="margin-top:6px"><label>Pj.</label><input id="pj" value="AF"></div>
+  </div>
+
+  <div class="card"><h2>Pratinjau</h2><textarea id="out" readonly></textarea></div>
+  </div>
+
+  <div id="pg_sv" class="hide"><div id="list"></div></div>
+
+  <div id="pg_sl" class="hide">
+  <div class="card"><h2>Bersih Harian</h2><div class="sub">Satu baris: Pj1 | Bersih | Pj2 | Bersih | Rp. Bersih dan Pj. terisi otomatis saat laporan harian disimpan, dan dipakai juga untuk Rekap bulanan.</div><div id="sdays"></div><div class="tot emp"><span>Total Kotor</span><b id="sKotor" style="color:var(--ac)">0</b></div><div class="tot"><span>Total Nominal Rp.</span><b id="sRp">0</b></div></div>
+  <div class="card"><h2>Pengeluaran</h2><div id="sxl"></div><button class="add" data-a="addx">+ Tambah Pengeluaran</button>
+  <div class="tot emp"><span>Total Pengeluaran</span><b id="sPeng">0</b></div><div class="tot"><span>Bersih Akhir</span><b id="sAkhir" style="color:var(--ac)">0</b></div></div>
+  <div class="card"><h2>Tabungan</h2><div id="stl"></div><button class="add" data-a="addt">+ Tambah Tabungan</button>
+  <div class="tot emp"><span>Total Tabungan</span><b id="sTab" style="color:var(--ac)">0</b></div></div>
+  <div class="card"><h2>Pratinjau</h2><textarea id="sout" readonly style="height:320px"></textarea></div>
+  </div>
+
+  <div id="pgM" class="hide"></div>
+
+  <div class="bar hide" id="bar2"><button class="cp" id="cp2">Salin Saldo</button></div>
+  <div class="bar hide" id="bar"><button class="bc" id="bc">Bersihkan</button><button class="bs" id="bs">Simpan</button><button class="cp" id="cp">Salin Laporan</button></div>
 </div>
 
-<div class="card"><h2>Bersih &amp; Kotor</h2>
-<div class="row"><label>Bersih</label><input id="bersih" class="n" inputmode="numeric" placeholder="0"></div>
-<div class="tot"><span>Total pengeluaran umum</span><b id="tUmum2">0</b></div>
-<div class="tot"><span>Total gaji</span><b id="tGaji">0</b></div>
-<div class="tot"><span>Total pengeluaran harian</span><b id="tPeng">0</b></div>
-<div class="tot"><span>Kotor</span><b id="tKotor" style="color:var(--ac)">0</b></div>
-<div class="row" style="margin-top:6px"><label>Pj.</label><input id="pj" value="AF"></div>
-</div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-<div class="card"><h2>Pratinjau</h2><textarea id="out" readonly></textarea></div>
-</div>
+const firebaseConfig = {
+  apiKey: "AIzaSyDjvMcP4U873OVJRAl2ClFbl-JUz_v2uag",
+  authDomain: "laporan-kedai-haramain.firebaseapp.com",
+  projectId: "laporan-kedai-haramain",
+  storageBucket: "laporan-kedai-haramain.firebasestorage.app",
+  messagingSenderId: "589726427171",
+  appId: "1:589726427171:web:cbd6591e0290df7c1f6996",
+  measurementId: "G-136KR264HX"
+};
 
-<div id="pg_sv" class="hide"><div id="list"></div></div>
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
 
-<div id="pg_sl" class="hide">
-<div class="card"><h2>Bersih Harian</h2><div class="sub">Satu baris: Pj1 | Bersih | Pj2 | Bersih | Rp. Bersih dan Pj. terisi otomatis saat laporan harian disimpan, dan dipakai juga untuk Rekap bulanan.</div><div id="sdays"></div><div class="tot emp"><span>Total Kotor</span><b id="sKotor" style="color:var(--ac)">0</b></div><div class="tot"><span>Total Nominal Rp.</span><b id="sRp">0</b></div></div>
-<div class="card"><h2>Pengeluaran</h2><div id="sxl"></div><button class="add" data-a="addx">+ Tambah Pengeluaran</button>
-<div class="tot emp"><span>Total Pengeluaran</span><b id="sPeng">0</b></div><div class="tot"><span>Bersih Akhir</span><b id="sAkhir" style="color:var(--ac)">0</b></div></div>
-<div class="card"><h2>Tabungan</h2><div id="stl"></div><button class="add" data-a="addt">+ Tambah Tabungan</button>
-<div class="tot emp"><span>Total Tabungan</span><b id="sTab" style="color:var(--ac)">0</b></div></div>
-<div class="card"><h2>Pratinjau</h2><textarea id="sout" readonly style="height:320px"></textarea></div>
-</div>
-
-<div id="pgM" class="hide"></div>
-
-<div class="bar hide" id="bar2"><button class="cp" id="cp2">Salin Saldo</button></div>
-<div class="bar" id="bar"><button class="bc" id="bc">Bersihkan</button><button class="bs" id="bs">Simpan</button><button class="cp" id="cp">Salin Laporan</button></div>
-
-<script>
 const $=id=>document.getElementById(id);
 const BL=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","Nopember","Desember"];
 const HR=["Ahad","Senin","Selasa","Rabu","Kamis","Jum'at","Sabtu"];
@@ -213,7 +259,6 @@ $("cp").onclick=async()=>{
  try{await navigator.clipboard.writeText($("out").value)}catch(e){$("out").select();document.execCommand("copy")}
  flash($("cp"),"Tersalin ✓")};
 
-// laporan tersimpan
 const getSaved=()=>LG("hrm_laporan")||[];
 $("bs").onclick=()=>{
  const b=build(),arr=getSaved();
@@ -242,7 +287,6 @@ $("list").onclick=async e=>{
  }
 };
 
-// ===== saldo bulanan (sumber pemasukan harian untuk Rekap) =====
 const KS="hrm_saldo";
 let saldo=LG(KS);
 if(!saldo){saldo={"2026-12":{e:{1:{p:"F",b:"4.000"},3:{p:"AF",b:"4.100"},4:{p:"AF",b:"770"},5:{p:"H",b:"2.000"},7:{p:"AF",b:"1.875"},10:{p:"AF",b:"5.020"},11:{p:"AF",b:"2.300"},14:{p:"AF",b:"1.220"},17:{p:"AF",b:"2.300"},19:{p:"H",b:"1.300"}},
@@ -312,7 +356,6 @@ $("cp2").onclick=async()=>{
  try{await navigator.clipboard.writeText($("sout").value)}catch(e){$("sout").select();document.execCommand("copy")}
  flash($("cp2"),"Tersalin ✓")};
 
-// ===== keuangan bulanan (EGP & Rupiah, penyaham) =====
 const KSET="kh:set",KM=m=>"kh:m:"+m,DEF={igar:8000,infak:500,tab:1000,makan:500},DK={Hamdan:"H",Farhan:"F",Andi:"AF",Maskun:"M"};
 const nf=n=>Math.abs(n).toLocaleString("id-ID",{minimumFractionDigits:2,maximumFractionDigits:2}),f=n=>(n<-.004?"-":"")+"£"+nf(n),rp=n=>(n<-.004?"-":"")+"Rp"+nf(n);
 function ev(s){s=String(s||"").replace(/,/g,".").replace(/\s/g,"");if(!/^[\d+\-*/.]+$/.test(s))return 0;let t=0;(s.match(/[+-]?[^+-]+/g)||[]).forEach(p=>{const sg=p[0]=="-"?-1:1;p=p.replace(/^[+-]/,"");const a=p.split(/([*/])/);let v=parseFloat(a[0])||0;for(let i=1;i<a.length;i+=2){const w=parseFloat(a[i+1])||0;v=a[i]=="*"?v*w:(w?v/w:0)}t+=sg*v});return t}
@@ -368,12 +411,11 @@ function calc(){const sh=SET.sh,I={},X={};let K=0,KR=0,PH=0;const key=v=>{v=Stri
  sh.forEach(x=>h+=kv(esc(x.k)+" · "+esc(x.n)+" ("+(+x.p||0)+"%)",rp(KR*(+x.p||0)/100)));
  $("sum").innerHTML=h+`</div><p class="m">Rupiah dibagi otomatis sesuai persentase saham.</p>`}
 
-// ===== navigasi =====
 let pg="in";const last=["in","sl"];
 const MODE={in:0,sv:0,sl:1,ex:1,sm:1,st:1};
 const SUB=[[["in","Input"],["sv","Tersimpan"]],[["sl","Saldo"],["ex","Pengeluaran"],["sm","Rekap"],["st","Penyaham"]]];
 function rr(){if(pg==="sl")paintSaldo();else if(P[pg]){$("pgM").innerHTML=P[pg]();calc()}}
-function show(p){pg=p;const m=MODE[p];last[m]=p;
+function show(p){if(!auth.currentUser)return;pg=p;const m=MODE[p];last[m]=p;
  $("mode").querySelectorAll("button").forEach((b,i)=>b.classList.toggle("on",i===m));
  $("sub").innerHTML=SUB[m].map(([k,l])=>`<button data-k="${k}" class="${k===p?"on":""}">${k==="sv"?`Tersimpan (${getSaved().length})`:l}</button>`).join("");
  $("mn").classList.toggle("hide",!m);
@@ -387,6 +429,7 @@ const go=m=>{save();load(m);rr()};
 $("mon").onchange=e=>e.target.value&&go(e.target.value);$("pv").onclick=()=>go(pk(M,-1));$("nx").onclick=()=>go(pk(M,1));
 
 document.addEventListener("input",e=>{
+ if(!auth.currentUser)return;
  const t=e.target;
  if(t.closest("#pg_in")){
   if(t.matches(".n,.g,.pj_")){const n=t.value.replace(/\D/g,"");t.value=n?(+n).toLocaleString("id-ID"):""}
@@ -396,11 +439,12 @@ document.addEventListener("input",e=>{
  else if(t.dataset.s){setp(SET,t.dataset.s,v);SV(KSET,SET);calc()}
 });
 document.addEventListener("change",e=>{
+ if(!auth.currentUser)return;
  if(e.target.closest("#pg_in"))render();
  else if(e.target.dataset.s)rr();
 });
 document.addEventListener("click",e=>{
- const b=e.target.closest("button");if(!b||!b.closest("#pgM"))return;
+ const b=e.target.closest("button");if(!b||!b.closest("#pgM")||!auth.currentUser)return;
  const a=b.dataset.a,i=+b.dataset.i;if(!a)return;
  if((a==="dsh"||a==="clr")&&!b.dataset.arm){const o=b.textContent;b.dataset.arm="1";b.classList.add("armed");b.textContent="Ketuk lagi: yakin?";
   setTimeout(()=>{if(b.isConnected){b.dataset.arm="";b.classList.remove("armed");b.textContent=o}},3000);return}
@@ -412,16 +456,54 @@ document.addEventListener("click",e=>{
  if(a==="atb"||a==="dtb")syncTab();
  save();SV(KSET,SET);rr()});
 
-// tombol di atas keyboard
-if(window.visualViewport){const vv=window.visualViewport;const pos=()=>{const v=Math.max(0,window.innerHeight-vv.height-vv.offsetTop)+"px";$("bar").style.bottom=v;$("bar2").style.bottom=v};vv.addEventListener("resize",pos);vv.addEventListener("scroll",pos);pos()}
+if(window.visualViewport){const vv=window.visualViewport;const pos=()=>{if(!auth.currentUser)return;const v=Math.max(0,window.innerHeight-vv.height-vv.offsetTop)+"px";$("bar").style.bottom=v;$("bar2").style.bottom=v};vv.addEventListener("resize",pos);vv.addEventListener("scroll",pos);pos()}
 
-// mulai
-SET=LG(KSET)||{sh:[{n:"Hamdan",p:42,d:0},{n:"Farhan",p:28,d:20},{n:"Andi",p:20,d:0},{n:"Maskun",p:10,d:15}]};
-SET.sh.forEach(x=>{if(!x.k)x.k=DK[x.n]||String(x.n||"?").charAt(0).toUpperCase()});SV(KSET,SET);
-load(LG("kh:cur")||now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0"));
-const draft=LG("hrm_draft");
-if(draft)setState(draft);else{$("tgl").value=now.getDate();$("bln").value=now.getMonth();$("thn").value=now.getFullYear();resetP()}
-render();show("in");
+let initialized=false;
+function initApp(){
+ if(initialized)return;
+ initialized=true;
+ SET=LG(KSET)||{sh:[{n:"Hamdan",p:42,d:0},{n:"Farhan",p:28,d:20},{n:"Andi",p:20,d:0},{n:"Maskun",p:10,d:15}]};
+ SET.sh.forEach(x=>{if(!x.k)x.k=DK[x.n]||String(x.n||"?").charAt(0).toUpperCase()});SV(KSET,SET);
+ load(LG("kh:cur")||now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0"));
+ const draft=LG("hrm_draft");
+ if(draft)setState(draft);else{$("tgl").value=now.getDate();$("bln").value=now.getMonth();$("thn").value=now.getFullYear();resetP()}
+ render();
+}
+
+$("login-form").addEventListener("submit",async e=>{
+ e.preventDefault();
+ $("auth-err").textContent="";
+ $("login-btn").disabled=true;
+ try{
+  await signInWithEmailAndPassword(auth,$("auth-email").value.trim(),$("auth-pass").value);
+  $("auth-pass").value="";
+ }catch(err){
+  $("auth-err").textContent="Email atau password salah.";
+ }finally{
+  $("login-btn").disabled=false;
+ }
+});
+
+$("logout-btn").addEventListener("click",async()=>{
+ try{save()}catch(_){}
+ await signOut(auth);
+});
+
+onAuthStateChanged(auth,user=>{
+ if(user){
+  $("auth-gate").classList.add("hide");
+  $("app-shell").classList.remove("hide");
+  $("user-email").textContent="Login: "+user.email;
+  initApp();
+  show(pg||"in");
+ }else{
+  $("app-shell").classList.add("hide");
+  $("bar").classList.add("hide");
+  $("bar2").classList.add("hide");
+  $("auth-gate").classList.remove("hide");
+  $("user-email").textContent="";
+ }
+});
 </script>
 </body>
 </html>
