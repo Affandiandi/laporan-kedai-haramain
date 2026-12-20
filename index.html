@@ -275,14 +275,22 @@ $("addp").onclick=()=>addP();
 function resetP(){$("peng").innerHTML="";for(let i=0;i<3;i++)addP()}
 
 const IDS=["tgl","bln","thn","pj","ayam","atoroh","wirek","masak","jAyam","jWirek","sAyam","sWirek","oAyam","oWirek","bersih"];
-function getState(){return{f:Object.fromEntries(IDS.map(i=>[i,$(i).value])),l:{...lunas},
- g:KARY.map((_,i)=>["p","o","b","t"].map(f=>gi(i,f).value)),
- p:[...document.querySelectorAll("#peng .row")].map(r=>[r.querySelector(".pj_").value,r.querySelector(".pk_").value])}}
+function getState(){return{f:Object.fromEntries(IDS.map(i=>[i,String($(i).value||"")])),l:{ayam:!!lunas.ayam,atoroh:!!lunas.atoroh},
+ g:KARY.map((_,i)=>({p:String(gi(i,"p").value||""),o:String(gi(i,"o").value||""),b:String(gi(i,"b").value||""),t:String(gi(i,"t").value||"")})),
+ p:[...document.querySelectorAll("#peng .row")].map(r=>({j:String(r.querySelector(".pj_").value||""),k:String(r.querySelector(".pk_").value||"")}))}}
 function setState(s){if(!s)return;
  IDS.forEach(i=>{if(s.f&&s.f[i]!==undefined)$(i).value=s.f[i]});
  lunas.ayam=!!(s.l&&s.l.ayam);lunas.atoroh=!!(s.l&&s.l.atoroh);paintL();
- (s.g||[]).forEach((r,i)=>["p","o","b","t"].forEach((f,x)=>{if(gi(i,f))gi(i,f).value=r[x]}));
- $("peng").innerHTML="";(s.p&&s.p.length?s.p:[["",""],["",""],["",""]]).forEach(r=>addP(r[0],r[1]));}
+ (s.g||[]).forEach((r,i)=>{
+   if(Array.isArray(r)){["p","o","b","t"].forEach((f,x)=>{if(gi(i,f))gi(i,f).value=r[x]??""});}
+   else if(r&&typeof r==="object"){["p","o","b","t"].forEach(f=>{if(gi(i,f))gi(i,f).value=r[f]??""});}
+ });
+ $("peng").innerHTML="";
+ const rows=(s.p&&s.p.length?s.p:[{j:"",k:""},{j:"",k:""},{j:"",k:""}]);
+ rows.forEach(r=>{
+   if(Array.isArray(r))addP(r[0]??"",r[1]??"");
+   else addP(r?.j??"",r?.k??"");
+ });}
 
 function build(){
  const gr=KARY.map((k,i)=>{const g=f=>num(gi(i,f).value);const parts=[g("p"),g("o"),g("b"),g("t")].filter(x=>x>0);return{nama:k[0],parts,sum:parts.reduce((a,b)=>a+b,0)}});
