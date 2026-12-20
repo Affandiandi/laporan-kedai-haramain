@@ -1,0 +1,102 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Laporan Keuangan Kedai Haramain</title>
+<meta name="claude:search" content="Aplikasi laporan keuangan bulanan Kedai Haramain, nominal dalam EGP (Pound Mesir) dan Rupiah. Mencatat pemasukan harian per kode penyaham, pengeluaran, masak pagi, tabungan, lalu menghitung pembagian saham dan setoran. Tema gelap amber, muat layar HP potret, data tersimpan per bulan.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#FFFFFF;--c:#F6F8FC;--t:#111827;--m:#6B7280;--a:#2563EB;--ln:#E3E8F1;--g:#16A34A;--r:#E11D48;--in:#EEF1F6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+
+*{box-sizing:border-box;min-width:0}html,body{margin:0;overflow-x:hidden;max-width:100%}
+body{background:var(--bg);color:var(--t);font:13px/1.4 Inter,system-ui,sans-serif;padding:0 10px 84px}
+header{padding:12px 0 4px}h1{font-size:16px;margin:0 0 2px;color:var(--a)}h2{font-size:14px;margin:16px 0 6px;color:var(--a)}p{margin:6px 0}
+.mn{display:flex;gap:6px;margin-top:6px}.mn input{flex:1}.mn button{width:40px}
+input,select,button{font:inherit;color:var(--t);background:var(--in);border:1px solid var(--ln);border-radius:7px;padding:6px 5px}
+input,select{width:100%}button{cursor:pointer}.b{background:var(--a);color:#fff;border:0;font-weight:600;padding:8px 12px;width:100%}.x{color:var(--r);padding:6px 8px}
+input[type=number]{-moz-appearance:textfield}input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+table.f{width:100%;table-layout:fixed;border-collapse:collapse;background:var(--c);border-radius:10px}
+.f td,.f th{padding:3px 2px;border-bottom:1px solid var(--ln)}.f th{font-size:10.5px;color:var(--m);font-weight:500;text-align:left}
+.f select{-webkit-appearance:none;appearance:none;text-align:center;padding:6px 0}.f input{padding:6px 3px}
+.m{color:var(--m)}.card{background:var(--c);border:1px solid var(--ln);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.kv{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0}.kv b,.am{color:var(--a)}.big{font-size:17px;font-weight:700;color:var(--a)}.gr{color:var(--g)}.rd{color:var(--r)}
+.nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;background:var(--bg);border:1.5px solid var(--a);border-radius:999px;padding:5px;box-shadow:0 4px 16px rgba(37,99,235,.15)}
+.nav button{flex:1;border:0;background:none;padding:11px 2px;color:var(--a);border-radius:999px;font-size:12px}.nav .on{color:#fff;background:var(--a);font-weight:700}
+.row{display:flex;gap:5px;margin-bottom:5px;align-items:center}.row>*{flex:1}.row .w{flex:0 0 auto}.row .s{flex:0 0 96px}.row .n{flex:0 0 74px;text-align:right}.row .d{flex:0 0 112px}.row .q{flex:0 0 58px}
+</style></head><body>
+<header><h1>Laporan Keuangan Kedai Haramain</h1><div class="m">Nominal dalam EGP £ (Pound Mesir) dan Rupiah</div><div class="mn"><button id="pv">‹</button><input type="month" id="mon"><button id="nx">›</button></div></header>
+<div id="pg"></div><div class="nav" id="nav"></div>
+<script>
+const $=s=>document.querySelector(s),KS='kh:set',KM=m=>'kh:m:'+m,DEF={igar:8000,infak:500,tab:1000,makan:500},DK={Hamdan:'H',Farhan:'F',Andi:'AF',Maskun:'M'};
+let SET,D,M,pg='in',ND=30;
+const ld=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const nf=n=>Math.abs(n).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2}),f=n=>(n<-.004?'-':'')+'£'+nf(n),rp=n=>(n<-.004?'-':'')+'Rp'+nf(n);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function ev(s){s=String(s||'').replace(/,/g,'.');if(!/^[\d+\-*/.() ]+$/.test(s))return 0;try{return +Function('return('+s+')')()||0}catch(e){return 0}}
+function setp(o,p,v){const a=p.split('.');let t=o;for(let i=0;i<a.length-1;i++)t=t[a[i]]??=(isNaN(a[i+1])?{}:[]);t[a[a.length-1]]=v}
+const T=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v};
+const pk=(m,d)=>{const [y,n]=m.split('-').map(Number),x=new Date(y,n-1+d,1);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')};
+const who=v=>v?SET.sh.find(x=>x.k==v||x.n==v):null,mv=k=>D[k]??DEF[k];
+const seed=()=>{if(!D.exp.length&&!D.s){D.exp=SET.sh.map(x=>({k:x.k,r:''}));D.s=1}};
+function newM(m){const p=ld(KM(pk(m,-1)))||{};return{gaji:p.gaji||230,inc:{},exp:[],tbg:[],masak:(p.masak||['Hamdan','Faruq','Farhan','Andi','Maskun'].map(n=>({n}))).map(x=>({n:x.n,h:0}))}}
+function load(m){M=m;D=ld(KM(m))||newM(m);if(D.v!=2){['igar','infak','tab','makan'].forEach(k=>{if(!D[k])delete D[k]});D.v=2}if(!D.tl){const q=ld(KM(pk(m,-1)));if(q&&!D.tbg.length)D.tbg=(q.tbg||[]).map(x=>({n:x.n,j:x.j}));D.tl=1}seed();const [y,n]=m.split('-').map(Number);ND=new Date(y,n,0).getDate();$('#mon').value=m;sv('kh:cur',m)}
+const save=()=>sv(KM(M),D);
+const opt=(v,fn)=>SET.sh.map(x=>`<option value="${esc(x.k)}"${who(v)==x?' selected':''}>${fn(x)}</option>`).join('');
+const selc=(p,v)=>`<select data-p="${p}"><option value="">—</option>${opt(v,x=>esc(x.k))}</select>`;
+const selk=(p,v,c='')=>`<select class="${c}" data-p="${p}"><option value="">Pilih</option>${opt(v,x=>esc(x.k)+' — '+esc(x.n))}</select>`;
+const num=(p,v,ph='',c='')=>`<input class="${c}" type="number" step="any" inputmode="decimal" data-p="${p}" value="${v===0?0:(v||'')}" placeholder="${ph}">`;
+const txt=(p,v,ph='',c='',s='p')=>`<input class="${c}" type="text" data-${s}="${p}" value="${esc(v)}" placeholder="${ph}">`;
+const P={
+in(){let h=`<h2>Pemasukan Harian</h2><p class="m">Kode: ${SET.sh.map(x=>esc(x.k)+' = '+esc(x.n)).join(' · ')}. Pemasukan Rupiah tidak dipegang penyaham, otomatis dibagi sesuai saham.</p>
+ <table class="f"><colgroup><col width="9%"><col width="12%"><col width="18%"><col width="12%"><col width="18%"><col width="31%"></colgroup><tr><th>No<th>PJ 1<th>EGP £<th>PJ 2<th>EGP £<th>Rupiah</tr>`;
+ for(let d=1;d<=ND;d++){const r=D.inc[d]||[];h+=`<tr><td class="m">${d}<td>${selc('inc.'+d+'.0',r[0])}<td>${num('inc.'+d+'.1',r[1])}<td>${selc('inc.'+d+'.2',r[2])}<td>${num('inc.'+d+'.3',r[3])}<td>${num('inc.'+d+'.5',r[5])}</tr>`}
+ return h+`</table><div class="card" style="margin-top:8px"><div class="kv"><span>Total EGP</span><b id="tk"></b></div><div class="kv"><span>Total Rupiah</span><b id="tkr"></b></div></div>`},
+ex(){let h=`<h2>Pengeluaran Bersih dari Penyaham</h2><p class="m">Pilih PJ, isi nominal (bisa dijumlah, contoh 150+450+1850), lalu tulis rincian/keterangan. Otomatis masuk ke rekapan penyaham tersebut.</p>`;
+ D.exp.forEach((e,i)=>h+=`<div class="card" style="padding:6px 8px"><div class="row">${selk('exp.'+i+'.k',e.k??e.pj,'s w')}${txt('exp.'+i+'.r',e.r,'Nominal, contoh 150+450','','p')}<b class="n am" id="ev${i}"></b><button class="x w" data-a="dex" data-i="${i}">✕</button></div><div class="row" style="margin:0">${txt('exp.'+i+'.t',e.t,'Rincian / Ket','','p')}</div></div>`);
+ h+=`<button class="b" data-a="aex">+ Tambah Pengeluaran</button><div class="kv"><span>TOTAL</span><b id="ex_tot"></b></div>
+ <h2>Pengeluaran Bulanan (EGP)</h2><div class="card"><p class="m" style="margin-top:0">Terisi otomatis, bisa diubah.</p><div class="kv"><span>Masak Pagi (otomatis)</span><b id="mo_mk"></b></div>`;
+ [['igar','Igar'],['infak','Infaq'],['tab','Tabungan'],['makan','Makan']].forEach(([k,l])=>h+=`<div class="kv"><span>${l}</span>${num(k,mv(k),'','d')}</div>`);
+ h+=`<div class="kv"><span>TOTAL</span><b id="mo_t"></b></div></div><h2>Rekapan Masak Pagi</h2><div class="card"><div class="kv"><span>Gaji per hari</span>${num('gaji',D.gaji,'','d')}</div></div>`;
+ D.masak.forEach((x,i)=>h+=`<div class="row">${txt('masak.'+i+'.n',x.n,'Nama')}${num('masak.'+i+'.h',x.h,'Hari','q')}<b class="n am" id="mp${i}"></b><button class="x w" data-a="dmk" data-i="${i}">✕</button></div>`);
+ h+=`<div class="kv"><span>TOTAL <span id="mp_h"></span> hari</span><b id="mp_t"></b></div><button class="b" data-a="amk">+ Tambah Nama</button><h2>Tabungan Kedai Haramain</h2><p class="m">Daftar ini otomatis terbawa setiap bulan. Berubah hanya jika ditambah atau dihapus.</p>`;
+ D.tbg.forEach((x,i)=>h+=`<div class="row">${selk('tbg.'+i+'.n',x.n)}${num('tbg.'+i+'.j',x.j,'EGP £')}<button class="x w" data-a="dtb" data-i="${i}">✕</button></div>`);
+ return h+`<div class="kv"><span>TOTAL</span><b id="tb_t"></b></div><button class="b" data-a="atb">+ Tambah Tabungan</button>`},
+sm(){return'<div id="sum"></div>'},
+st(){let h=`<h2>Penyaham</h2><div class="card"><div class="row m"><span class="q">Kode</span><span>Nama</span><span class="q">Saham %</span><span class="q">Pot. %</span><span class="w" style="width:34px"></span></div>`;
+ SET.sh.forEach((x,i)=>h+=`<div class="row">${txt('sh.'+i+'.k',x.k,'','q','s')}${txt('sh.'+i+'.n',x.n,'','','s')}${num('sh.'+i+'.p',x.p,'','q').replace('data-p','data-s')}${num('sh.'+i+'.d',x.d,'','q').replace('data-p','data-s')}<button class="x w" data-a="dsh" data-i="${i}">✕</button></div>`);
+ return h+`<div class="kv"><span>Total saham</span><b id="shp"></b></div><button class="b" data-a="ash">+ Tambah Penyaham</button></div>
+ <p class="m">Potongan % diambil dari bagian awal EGP, lalu dibagi rata ke penyaham yang potongannya 0%. Pengaturan ini berlaku untuk semua bulan.</p><div class="card"><button class="x" data-a="clr" style="width:100%">Kosongkan data bulan ini</button></div>`}};
+function calc(){const sh=SET.sh,I={},X={};let K=0,KR=0,PH=0;const key=v=>{const w=v?who(v):0;return w?w.n:(v||null)};
+ for(let d=1;d<=ND;d++){const r=D.inc[d]||[];[[0,1],[2,3]].forEach(([a,b])=>{const v=+r[b]||0;K+=v;const n=key(r[a]);if(n)I[n]=(I[n]||0)+v});KR+=+r[5]||0}
+ T('tk',f(K));T('tkr',rp(KR));
+ D.exp.forEach((e,i)=>{const v=ev(e.r),n=key(e.k??e.pj);PH+=v;if(n)X[n]=(X[n]||0)+v;T('ev'+i,v?f(v):'')});T('ex_tot',f(PH));
+ const g=+D.gaji||0,hr=D.masak.reduce((s,x)=>s+(+x.h||0),0),mk=hr*g;D.masak.forEach((x,i)=>T('mp'+i,f((+x.h||0)*g)));T('mp_h',hr);T('mp_t',f(mk));
+ const mon=mk+['igar','infak','tab','makan'].reduce((s,k)=>s+(+mv(k)||0),0);T('mo_mk',f(mk));T('mo_t',f(mon));
+ T('tb_t',f(D.tbg.reduce((s,x)=>s+(+x.j||0),0)));T('shp',sh.reduce((s,x)=>s+(+x.p||0),0)+'%');
+ if(!$('#sum'))return;
+ const ak=K-PH-mon,aw=sh.map(x=>ak*(+x.p||0)/100),pt=sh.map((x,i)=>aw[i]*(+x.d||0)/100),tp=pt.reduce((a,b)=>a+b,0),nr=sh.filter(x=>!+x.d).length,cv=sh.map(x=>+x.d?0:(nr?tp/nr:0)),fin=sh.map((x,i)=>aw[i]-pt[i]+cv[i]);
+ const kv=(a,b,c='')=>`<div class="kv ${c}"><span>${a}</span><b>${b}</b></div>`;
+ let h=`<h2>Ringkasan EGP £</h2><div class="card">${kv('Total kotor',f(K))}${kv('Pengeluaran penyaham',f(PH))}${kv('Bersih',f(K-PH))}${kv('Pengeluaran bulanan',f(mon))}<div class="kv"><span>BERSIH AKHIR</span><span class="big">${f(ak)}</span></div></div>
+ <h2>Ringkasan Rupiah</h2><div class="card"><div class="kv"><span>Total pemasukan Rupiah</span><span class="big">${rp(KR)}</span></div></div><h2>Pembagian Saham EGP</h2>`;
+ sh.forEach((x,i)=>h+=`<div class="card"><div class="kv"><b>${esc(x.k)} · ${esc(x.n)} (${+x.p||0}%)</b><span class="big">${f(fin[i])}</span></div>${kv('Bagian awal',f(aw[i]))}${+x.d?kv('Potongan '+x.d+'%','-'+f(pt[i])):''}${cv[i]?kv('Tambahan potongan dibagi rata','+'+f(cv[i])):''}</div>`);
+ h+=`<p class="m">Total potongan: ${f(tp)}</p><h2>Rekapan Akhir EGP</h2>`;
+ const all=[...new Set([...sh.map(x=>x.n),...Object.keys(I),...Object.keys(X)])];let ts=0;
+ all.forEach(n=>{const i=sh.findIndex(x=>x.n==n),b=i<0?0:fin[i],v=(I[n]||0)-(X[n]||0)-b;ts+=v;h+=`<div class="card"><div class="kv"><b>${i<0?'':esc(sh[i].k)+' · '}${esc(n)}</b><span class="big ${v<0?'gr':'rd'}">${v<0?'Terima ':'Setor '}${f(Math.abs(v))}</span></div>${kv('Di tangan',f(I[n]||0))}${kv('Pengeluaran',f(X[n]||0))}${kv('Bagian saham',f(b))}</div>`});
+ h+=`<p class="m">Setor = di tangan − pengeluaran − bagian saham. Terima berarti penyaham menerima uang. Total setor: ${f(ts)}</p><h2>Pembagian Rupiah</h2><div class="card">`;
+ sh.forEach(x=>h+=kv(esc(x.k)+' · '+esc(x.n)+' ('+(+x.p||0)+'%)',rp(KR*(+x.p||0)/100)));
+ $('#sum').innerHTML=h+`</div><p class="m">Rupiah dibagi otomatis sesuai persentase saham.</p>`}
+function render(){$('#pg').innerHTML=P[pg]();calc();$('#nav').innerHTML=[['in','Pemasukan'],['ex','Pengeluaran'],['sm','Rekap'],['st','Penyaham']].map(([k,l])=>`<button data-n="${k}" class="${k==pg?'on':''}">${l}</button>`).join('')}
+document.addEventListener('input',e=>{const t=e.target,v=t.type=='number'?(t.value===''?'':(parseFloat(t.value)||0)):t.value;
+ if(t.dataset.p){setp(D,t.dataset.p,v);save()}else if(t.dataset.s){setp(SET,t.dataset.s,v);sv(KS,SET)}else return;calc()});
+document.addEventListener('change',e=>{if(e.target.dataset.s)render()});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.n){pg=b.dataset.n;render();scrollTo(0,0);return}
+ const i=+b.dataset.i,a=b.dataset.a;if(!a)return;
+ if(a=='aex')D.exp.push({k:'',r:''});if(a=='dex')D.exp.splice(i,1);
+ if(a=='amk')D.masak.push({n:'',h:0});if(a=='dmk')D.masak.splice(i,1);
+ if(a=='atb')D.tbg.push({n:'',j:0});if(a=='dtb')D.tbg.splice(i,1);if(a=='atb'||a=='dtb')D.tl=1;
+ if(a=='ash')SET.sh.push({k:'?',n:'Baru',p:0,d:0});if(a=='dsh'){if(!confirm('Hapus penyaham ini?'))return;SET.sh.splice(i,1)}
+ if(a=='clr'){if(!confirm('Kosongkan semua data bulan ini?'))return;D=newM(M);seed()}
+ save();sv(KS,SET);render()});
+const go=m=>{save();load(m);render()};
+$('#mon').onchange=e=>e.target.value&&go(e.target.value);$('#pv').onclick=()=>go(pk(M,-1));$('#nx').onclick=()=>go(pk(M,1));
+SET=ld(KS)||{sh:[{n:'Hamdan',p:42,d:0},{n:'Farhan',p:28,d:20},{n:'Andi',p:20,d:0},{n:'Maskun',p:10,d:15}]};
+SET.sh.forEach(x=>{if(!x.k)x.k=DK[x.n]||String(x.n||'?').charAt(0).toUpperCase()});sv(KS,SET);
+const now=new Date();load(ld('kh:cur')||now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'));render();
+</script></body></html>
