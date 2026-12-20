@@ -634,23 +634,49 @@ function startRealtimeSync(){
     isRemote=false;
   },err=>{console.error(err);setSync("Error sync: "+(err.code||err.message),"#ff8a7a")}));
 
-  // 4. Draft Input Harian (hanya terapkan jika user sedang tidak mengetik di input)
-  unsubs.push(onSnapshot(docMap["hrm_draft"](),snap=>{
-    if(!snap.exists() || !snap.data().data) return;
+  // 4. Draft Input Harian.
+  // Abaikan snapshot cache saat awal; tunggu snapshot server agar data lama yang
+  // tersimpan di Firestore menjadi sumber kebenaran setelah refresh.
+  let draftServerLoaded=false;
+  unsubs.push(onSnapshot(docMap["hrm_draft"](),{includeMetadataChanges:true},snap=>{
+    if(snap.metadata && snap.metadata.fromCache){
+      setSync("Memuat draft dari cloud...","var(--ac)");
+      return;
+    }
+
+    // Snapshot pertama dari server wajib diterapkan walaupun browser masih
+    // mempertahankan fokus pada input. Snapshot berikutnya boleh ditunda
+    // agar tidak mengganggu pengguna yang sedang mengetik.
+    const firstServerSnapshot=!draftServerLoaded;
+    draftServerLoaded=true;
+
+    if(!snap.exists() || !snap.data() || !snap.data().data){
+      if(firstServerSnapshot){
+        setSync("Draft cloud kosong","var(--ac)");
+      }
+      return;
+    }
+
     const remoteDraft=snap.data().data;
-    // Jangan menimpa input yang sedang aktif; simpan pembaruan remote dan terapkan saat blur.
-    if(document.activeElement && document.activeElement.closest("#pg_in")){
+    const activeInput=document.activeElement && document.activeElement.closest("#pg_in");
+    if(!firstServerSnapshot && activeInput){
       pendingRemoteDraft=remoteDraft;
       return;
     }
+
     isRemote=true;
     try{
       pendingRemoteDraft=null;
       mem["hrm_draft"]=remoteDraft;
       setState(remoteDraft);
       render();
-      setSync("Tersinkron Real-Time","var(--ok)");
-    }finally{isRemote=false;}
+      setSync("Draft dimuat · Tersinkron Real-Time","var(--ok)");
+    }catch(err){
+      console.error("Gagal menerapkan draft dari Firestore:",err);
+      setSync("Gagal memuat draft: "+(err.message||err),"#ff8a7a");
+    }finally{
+      isRemote=false;
+    }
   },err=>{console.error("draft snapshot error:",err);setSync("Error draft: "+(err.code||err.message),"#ff8a7a")}));
 
   // Render awal hanya untuk tampilan; snapshot Firestore harus membaca draft lama dulu.
