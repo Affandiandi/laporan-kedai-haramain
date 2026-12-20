@@ -190,6 +190,8 @@ const timers={};
 let unsubs=[];
 let unsubMonth=null;
 let isRemote=false;
+// Hindari menimpa draft cloud dengan nilai default saat aplikasi mulai.
+let suppressDraftSave=false;
 let pendingRemoteDraft=null;
 const writeChains={};
 
@@ -323,7 +325,7 @@ function render(){
  b.gr.forEach((r,i)=>$("gt"+i).textContent=fmt(r.sum));
  $("tPeng").textContent=fmt(b.tp);$("tKotor").textContent=fmt(b.kotor);
  $("out").value=b.text;
- SV("hrm_draft",getState());
+ if(!suppressDraftSave) SV("hrm_draft",getState());
 }
 
 function armed(btn,label,fn){btn.onclick=()=>{
@@ -651,7 +653,9 @@ function startRealtimeSync(){
     }finally{isRemote=false;}
   },err=>{console.error("draft snapshot error:",err);setSync("Error draft: "+(err.code||err.message),"#ff8a7a")}));
 
-  render();
+  // Render awal hanya untuk tampilan; snapshot Firestore harus membaca draft lama dulu.
+  suppressDraftSave=true;
+  try{render();}finally{suppressDraftSave=false;}
 }
 
 $("login-form").addEventListener("submit",async e=>{
