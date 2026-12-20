@@ -199,7 +199,7 @@ const docMap={
   "hrm_laporan": () => doc(db,"kedai_haramain","laporan"),
   "hrm_saldo": () => doc(db,"kedai_haramain","saldo"),
   "kh:set": () => doc(db,"kedai_haramain","settings"),
-  "hrm_draft": () => doc(db,"kedai_haramain","draft")
+  "hrm_draft": () => doc(db,"kedai_haramain","draf")
 };
 const getDocRef=k=>{
   if(docMap[k])return docMap[k]();
