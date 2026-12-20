@@ -158,7 +158,7 @@ pre{white-space:pre-wrap;background:#161618;border:1px solid var(--bd);border-ra
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { initializeFirestore, collection, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, collection, doc, setDoc, onSnapshot, getDocFromServer } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDjvMcP4U873OVJRAl2ClFbl-JUz_v2uag",
@@ -635,49 +635,72 @@ function startRealtimeSync(){
   },err=>{console.error(err);setSync("Error sync: "+(err.code||err.message),"#ff8a7a")}));
 
   // 4. Draft Input Harian.
-  // Abaikan snapshot cache saat awal; tunggu snapshot server agar data lama yang
-  // tersimpan di Firestore menjadi sumber kebenaran setelah refresh.
+  // Paksa pembacaan awal dari server. Snapshot cache saja tidak cukup untuk
+  // menyatakan data cloud sudah dimuat.
   let draftServerLoaded=false;
-  unsubs.push(onSnapshot(docMap["hrm_draft"](),{includeMetadataChanges:true},snap=>{
-    if(snap.metadata && snap.metadata.fromCache){
-      setSync("Memuat draft dari cloud...","var(--ac)");
-      return;
-    }
-
-    // Snapshot pertama dari server wajib diterapkan walaupun browser masih
-    // mempertahankan fokus pada input. Snapshot berikutnya boleh ditunda
-    // agar tidak mengganggu pengguna yang sedang mengetik.
-    const firstServerSnapshot=!draftServerLoaded;
-    draftServerLoaded=true;
-
-    if(!snap.exists() || !snap.data() || !snap.data().data){
-      if(firstServerSnapshot){
-        setSync("Draft cloud kosong","var(--ac)");
+  const applyServerDraft=(snap,source="listener")=>{
+    if(!snap || !snap.exists()){
+      if(!draftServerLoaded){
+        draftServerLoaded=true;
+        setSync("Dokumen draft tidak ditemukan di server","#ffb454");
       }
       return;
     }
-
-    const remoteDraft=snap.data().data;
-    const activeInput=document.activeElement && document.activeElement.closest("#pg_in");
-    if(!firstServerSnapshot && activeInput){
-      pendingRemoteDraft=remoteDraft;
+    const body=snap.data()||{};
+    const remoteDraft=body.data;
+    if(!remoteDraft || typeof remoteDraft!=="object"){
+      if(!draftServerLoaded){
+        draftServerLoaded=true;
+        setSync("Dokumen ada, tetapi field data kosong/tidak valid","#ffb454");
+      }
       return;
     }
-
+    // Jangan menerapkan fallback lama setelah listener server sudah diterapkan.
+    if(draftServerLoaded && source==="fallback") return;
+    const wasAlreadyLoaded=draftServerLoaded;
+    draftServerLoaded=true;
+    const activeInput=document.activeElement && document.activeElement.closest("#pg_in");
+    if(wasAlreadyLoaded && activeInput && source==="listener"){
+      pendingRemoteDraft=remoteDraft;
+      setSync("Draft cloud diterima · menunggu input selesai","var(--ac)");
+      return;
+    }
     isRemote=true;
     try{
       pendingRemoteDraft=null;
       mem["hrm_draft"]=remoteDraft;
       setState(remoteDraft);
       render();
-      setSync("Draft dimuat · Tersinkron Real-Time","var(--ok)");
+      setSync("Draft dimuat dari server · Tersinkron Real-Time","var(--ok)");
     }catch(err){
       console.error("Gagal menerapkan draft dari Firestore:",err);
-      setSync("Gagal memuat draft: "+(err.message||err),"#ff8a7a");
+      setSync("Gagal menerapkan draft: "+(err.code||err.message),"#ff8a7a");
     }finally{
       isRemote=false;
     }
-  },err=>{console.error("draft snapshot error:",err);setSync("Error draft: "+(err.code||err.message),"#ff8a7a")}));
+  };
+
+  unsubs.push(onSnapshot(docMap["hrm_draft"](),{includeMetadataChanges:true},snap=>{
+    if(snap.metadata && snap.metadata.fromCache){
+      if(!draftServerLoaded) setSync("Memuat draft dari cloud...","var(--ac)");
+      return;
+    }
+    applyServerDraft(snap,"listener");
+  },err=>{
+    console.error("draft snapshot error:",err);
+    setSync("Gagal membaca draft: "+(err.code||err.message),"#ff8a7a");
+  }));
+
+  // Fallback pembacaan server satu kali. Ini juga memberi pesan error spesifik
+  // bila browser tidak dapat mencapai Firestore.
+  getDocFromServer(docMap["hrm_draft"]()).then(snap=>{
+    if(!draftServerLoaded) applyServerDraft(snap,"fallback");
+  }).catch(err=>{
+    console.error("getDocFromServer draft error:",err);
+    if(!draftServerLoaded){
+      setSync("Tidak bisa membaca draft dari server: "+(err.code||err.message),"#ff8a7a");
+    }
+  });
 
   // Render awal hanya untuk tampilan; snapshot Firestore harus membaca draft lama dulu.
   suppressDraftSave=true;
