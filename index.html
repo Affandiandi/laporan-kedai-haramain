@@ -199,7 +199,7 @@ const docMap={
 };
 const getDocRef=k=>{
   if(docMap[k])return docMap[k]();
-  if(k.startsWith("kh:m:"))return doc(db,"kedai_haramain","months",k.slice(5));
+  if(k.startsWith("kh:m:")){const mid=String(k.slice(5)||"").trim();if(!mid)return null;return doc(db,"kedai_haramain","months",mid);}
   return null;
 };
 
@@ -208,10 +208,14 @@ function cleanForFirestore(val){
   if(val === null || val === undefined) return null;
   if(typeof val === "number") return Number.isFinite(val) ? val : 0;
   if(typeof val === "string" || typeof val === "boolean") return val;
-  if(Array.isArray(val)) return val.map(x => {
-    const c = cleanForFirestore(x);
-    return c === undefined ? null : c;
-  });
+  if(Array.isArray(val)){
+    const arr = [];
+    for(let i = 0; i < val.length; i++){
+      const c = cleanForFirestore(val[i]);
+      arr.push(c === undefined ? "" : c);
+    }
+    return arr;
+  }
   if(typeof val === "object"){
     const out = {};
     for(const [k,v] of Object.entries(val)){
@@ -239,11 +243,11 @@ function SV(k,v,immediate=false){
   const write=async()=>{
     try{
       const payload = cleanForFirestore(v);
-      await setDoc(ref,{data:payload,updatedAt:Date.now()});
+      await setDoc(ref,{data:payload,updatedAt:Date.now()},{merge:true});
       setSync("Tersinkron Real-Time","var(--ok)");
     }catch(err){
       console.error("Firestore write error:",k,err);
-      setSync("Gagal simpan: "+(err.code||err.message),"#ff8a7a");
+      setSync("Gagal simpan ["+k+"]: "+(err.code||err.message),"#ff8a7a");
     }
   };
   if(immediate)write();
@@ -445,7 +449,9 @@ function loadMonth(m){
   const [y,n]=m.split("-").map(Number);ND=new Date(y,n,0).getDate();$("mon").value=m;
   if(unsubMonth){unsubMonth();unsubMonth=null}
   if(auth.currentUser){
-    unsubMonth=onSnapshot(getDocRef(KM(m)),snap=>{
+    const mRef=getDocRef(KM(m));
+    if(!mRef)return;
+    unsubMonth=onSnapshot(mRef,snap=>{
       if(snap.exists()&&snap.data().data){
         isRemote=true;
         mem[KM(m)]=snap.data().data;
