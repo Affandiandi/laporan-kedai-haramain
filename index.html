@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Kedai Haramain</title>
-<meta name="claude:search" content="Aplikasi gabungan Kedai Haramain untuk laporan harian keuangan dan laporan keuangan bulanan. Mode Harian: isi pengeluaran, gaji, penjualan, stok lalu salin laporan WhatsApp. Mode Bulanan: saldo per hari, pengeluaran penyaham, rekap EGP dan Rupiah, pembagian saham. Tampilan gelap bernuansa amber, data tersimpan di perangkat.">
+<meta name="claude:search" content="Aplikasi gabungan Kedai Haramain untuk laporan harian keuangan dan laporan keuangan bulanan. Mode Harian: isi pengeluaran, gaji, penjualan, stok lalu salin laporan WhatsApp. Mode Bulanan: saldo per hari, pengeluaran penyaham, rekap EGP dan Rupiah, pembagian saham. Tampilan gelap bernuansa amber, data tersimpan real-time di Firebase.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#161618;--card:#232327;--tx:#f2f2f2;--mu:#a0a0a8;--ac:#F5B82E;--ok:#2e9e5b;--bd:#35353b;color-scheme:dark}
@@ -62,7 +62,8 @@ pre{white-space:pre-wrap;background:#161618;border:1px solid var(--bd);border-ra
 .auth-err{color:#ff8a7a;font-size:13px;margin-top:8px;min-height:18px}
 .top-bar{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .logout-btn{background:#3a3a41;color:#ff8a7a;padding:8px 12px;font-size:13px;font-weight:600;white-space:nowrap}
-.user-sub{color:var(--mu);font-size:12px;margin-bottom:10px}
+.user-sub{color:var(--mu);font-size:12px;margin-bottom:2px}
+.sync-pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:#2a2a30;color:var(--ok);border:1px solid var(--bd);margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -70,10 +71,10 @@ pre{white-space:pre-wrap;background:#161618;border:1px solid var(--bd);border-ra
 <div id="auth-gate" class="auth-wrap">
   <div class="card">
     <h1>Login Kedai Haramain</h1>
-    <div class="sub">Masuk dengan Email &amp; Password untuk membuka laporan</div>
+    <div class="sub">Masuk dengan akun bersama (Email &amp; Password) untuk sinkronisasi real-time</div>
     <form id="login-form">
       <label for="auth-email">Email</label>
-      <input id="auth-email" type="email" autocomplete="email" required placeholder="admin@kedaiharamain.com">
+      <input id="auth-email" type="email" autocomplete="email" required placeholder="kedaiharamain@gmail.com">
       <label for="auth-pass">Password</label>
       <input id="auth-pass" type="password" autocomplete="current-password" required placeholder="••••••••">
       <button id="login-btn" type="submit" class="tabs on" style="width:100%;margin-top:14px;padding:12px;font-size:15px;border-radius:10px">Masuk</button>
@@ -87,10 +88,11 @@ pre{white-space:pre-wrap;background:#161618;border:1px solid var(--bd);border-ra
     <div>
       <h1>Kedai Haramain</h1>
       <div class="user-sub" id="user-email"></div>
+      <div class="sync-pill" id="sync-status">● Menghubungkan...</div>
     </div>
     <button id="logout-btn" type="button" class="logout-btn">Logout</button>
   </div>
-  <div class="sub">Laporan harian &amp; keuangan bulanan · tersimpan otomatis di perangkat</div>
+  <div class="sub">Laporan harian &amp; keuangan bulanan · sinkron otomatis real-time</div>
   <div class="tabs" id="mode"><button data-m="0">Harian</button><button data-m="1">Bulanan</button></div>
   <div class="mn hide" id="mn"><button class="nb" id="pv">‹</button><input type="month" id="mon"><button class="nb" id="nx">›</button></div>
   <div class="tabs" id="sub"></div>
@@ -156,6 +158,7 @@ pre{white-space:pre-wrap;background:#161618;border:1px solid var(--bd);border-ra
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDjvMcP4U873OVJRAl2ClFbl-JUz_v2uag",
@@ -169,17 +172,63 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+const db = getFirestore(app);
 
+// ===== Helper & State Memori (disinkronkan real-time ke Firestore) =====
 const $=id=>document.getElementById(id);
 const BL=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","Nopember","Desember"];
 const HR=["Ahad","Senin","Selasa","Rabu","Kamis","Jum'at","Sabtu"];
 const KARY=[["Koki",440,20],["Tausil",400,20],["Pelayan",380,20],["Asisten Tawsil",280,20],["Asisten Pramusaji",270,20]];
 const num=v=>{const s=String(v||"").replace(/\./g,"").replace(",",".");const n=parseFloat(s);return isNaN(n)?0:n};
 const fmt=n=>Math.round(n).toLocaleString("id-ID");
-const LG=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
-const SV=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
 const now=new Date();
+
+// Cache memori in-app + mirror ke Firestore
+const mem={};
+const timers={};
+let unsubs=[];
+let unsubMonth=null;
+let isRemote=false;
+
+const docMap={
+  "hrm_laporan": () => doc(db,"kedai_haramain","laporan"),
+  "hrm_saldo": () => doc(db,"kedai_haramain","saldo"),
+  "kh:set": () => doc(db,"kedai_haramain","settings"),
+  "hrm_draft": () => doc(db,"kedai_haramain","draft")
+};
+const getDocRef=k=>{
+  if(docMap[k])return docMap[k]();
+  if(k.startsWith("kh:m:"))return doc(db,"kedai_haramain","months",k.slice(5));
+  return null;
+};
+
+function setSync(txt,color="var(--ok)"){
+  const el=$("sync-status");
+  if(el){el.textContent="● "+txt;el.style.color=color}
+}
+
+function LG(k){return mem[k]!==undefined?mem[k]:null}
+function SV(k,v,immediate=false){
+  mem[k]=v;
+  if(isRemote||!auth.currentUser)return;
+  const ref=getDocRef(k);
+  if(!ref)return;
+  setSync("Menyimpan...","var(--ac)");
+  clearTimeout(timers[k]);
+  const write=async()=>{
+    try{
+      await setDoc(ref,{data:JSON.parse(JSON.stringify(v)),updatedAt:Date.now()});
+      setSync("Tersinkron Real-Time","var(--ok)");
+    }catch(err){
+      console.error("Firestore write error:",k,err);
+      setSync("Gagal simpan (cek Rules)","#ff8a7a");
+    }
+  };
+  if(immediate)write();
+  else timers[k]=setTimeout(write,450);
+}
+
 for(let i=1;i<=31;i++)$("tgl").add(new Option(i,i));
 BL.forEach((b,i)=>$("bln").add(new Option(b,i)));
 const gi=(i,f)=>document.querySelector(`.g[data-i="${i}"][data-f="${f}"]`);
@@ -261,15 +310,15 @@ $("cp").onclick=async()=>{
 
 const getSaved=()=>LG("hrm_laporan")||[];
 $("bs").onclick=()=>{
- const b=build(),arr=getSaved();
+ const b=build(),arr=[...getSaved()];
  const item={key:b.key,label:b.label,kotor:b.kotor,bersih:b.bersih,text:b.text,state:getState()};
  const i=arr.findIndex(x=>x.key===b.key);
  if(i>=0){arr[i]=item;flash($("bs"),"Diperbarui ✓")}else{arr.push(item);flash($("bs"),"Tersimpan ✓")}
- SV("hrm_laporan",arr);syncSaldo(b);paintList();
+ SV("hrm_laporan",arr,true);syncSaldo(b);paintList();
 };
 const open_={};
 function paintList(){
- const arr=getSaved().sort((a,b)=>b.key.localeCompare(a.key));
+ const arr=getSaved().slice().sort((a,b)=>b.key.localeCompare(a.key));
  const tb=document.querySelector('#sub [data-k="sv"]');if(tb)tb.textContent=`Tersimpan (${arr.length})`;
  $("list").innerHTML=arr.length?arr.map(x=>`<div class="card"><div class="it"><b>${x.label}</b><small>Kotor ${fmt(x.kotor)} · Bersih ${fmt(x.bersih)}</small></div>
  ${open_[x.key]?`<pre>${x.text.replace(/&/g,"&amp;").replace(/</g,"&lt;")}</pre>`:""}
@@ -282,16 +331,14 @@ $("list").onclick=async e=>{
  else if(a==="salin"){try{await navigator.clipboard.writeText(x.text)}catch(_){}b.textContent="Tersalin ✓";setTimeout(paintList,1200)}
  else if(a==="muat"){setState(x.state);render();show("in")}
  else if(a==="hapus"){
-  if(b.dataset.arm){SV("hrm_laporan",arr.filter(z=>z.key!==k));unsync(k);paintList()}
+  if(b.dataset.arm){SV("hrm_laporan",arr.filter(z=>z.key!==k),true);unsync(k);paintList()}
   else{b.dataset.arm="1";b.classList.add("armed");b.textContent="Yakin?";setTimeout(()=>{if(b.isConnected){b.dataset.arm="";b.classList.remove("armed");b.textContent="Hapus"}},3000)}
  }
 };
 
 const KS="hrm_saldo";
-let saldo=LG(KS);
-if(!saldo){saldo={"2026-12":{e:{1:{p:"F",b:"4.000"},3:{p:"AF",b:"4.100"},4:{p:"AF",b:"770"},5:{p:"H",b:"2.000"},7:{p:"AF",b:"1.875"},10:{p:"AF",b:"5.020"},11:{p:"AF",b:"2.300"},14:{p:"AF",b:"1.220"},17:{p:"AF",b:"2.300"},19:{p:"H",b:"1.300"}},
- x:[["Seember Megi, tum","1.350","H"],["Obat kecoa","265","H"]],t:[["M","2.000"],["H","3.275"],["F","2.085"],["AF","3.000"]]}};SV(KS,saldo)}
-let M="",D={},SET={},ND=30;
+let saldo={};
+let M="",D={},SET={sh:[{n:"Hamdan",p:42,d:0,k:"H"},{n:"Farhan",p:28,d:20,k:"F"},{n:"Andi",p:20,d:0,k:"AF"},{n:"Maskun",p:10,d:15,k:"M"}]},ND=30;
 const ym=()=>{const [y,m]=M.split("-").map(Number);return[y,m-1]};
 const sget=k=>saldo[k]||(saldo[k]={e:{},x:[],t:[]});
 const dim=(y,m)=>new Date(y,m+1,0).getDate();
@@ -300,10 +347,10 @@ function syncSaldo(b){
  const y=+$("thn").value,m=+$("bln").value,d=+$("tgl").value;
  const s=sget(`${y}-${String(m+1).padStart(2,"0")}`);
  s.e[d]=Object.assign(s.e[d]||{},{p:$("pj").value.trim()||"AF",b:b.bersih>0?fmt(b.bersih):"",a:1});
- SV(KS,saldo);
+ SV(KS,saldo,true);
 }
 function unsync(k){const ym_=k.slice(0,7),d=+k.slice(8);
- if(saldo[ym_]&&saldo[ym_].e[d]&&saldo[ym_].e[d].a){delete saldo[ym_].e[d];SV(KS,saldo)}}
+ if(saldo[ym_]&&saldo[ym_].e[d]&&saldo[ym_].e[d].a){delete saldo[ym_].e[d];SV(KS,saldo,true)}}
 function paintX(){const s=sget(M);$("sxl").innerHTML=s.x.map((r,i)=>`<div class="row"><input class="xk" data-i="${i}" placeholder="Keterangan" value="${esc(r[0])}"><input class="xj" data-i="${i}" inputmode="numeric" placeholder="Jumlah" value="${esc(r[1])}" style="flex:0 0 78px"><input class="xp" data-i="${i}" placeholder="Pj" value="${esc(r[2])}" style="flex:0 0 52px"><button class="x" data-a="delx" data-i="${i}">✕</button></div>`).join("")}
 function paintT(){const s=sget(M);$("stl").innerHTML=s.t.map((r,i)=>`<div class="row"><input class="tn" data-i="${i}" placeholder="Nama" value="${esc(r[0])}" style="flex:0 0 90px"><input class="tj" data-i="${i}" inputmode="numeric" placeholder="Jumlah" value="${esc(r[1])}"><button class="x" data-a="delt" data-i="${i}">✕</button></div>`).join("")}
 const pjSel=(c,d,v)=>{v=v||"";const ks=SET.sh.map(x=>x.k);return `<select class="${c}" data-d="${d}" style="flex:0 0 56px"><option value="">${c==="sp"?"Pj1":"Pj2"}</option>${(v&&!ks.includes(v)?[v]:[]).concat(ks).map(k=>`<option value="${esc(k)}"${k===v?" selected":""}>${esc(k)}</option>`).join("")}</select>`};
@@ -327,7 +374,7 @@ function calcSaldo(){
  L.push("",`*📉TOTAL PENGELUARAN: £ ${fmt(px)}*`,"","",`*📈BERSIH AKHIR : £ ${fmt(kotor-px)}*`,`*📈TABUNGAN      : ${fmt(tb)}*`,"");
  s.t.forEach(r=>{if(r[0]||r[1])L.push(`- ${String(r[0]).replace(/\.$/,"")}. ${r[1]}`)});
  L.push("","الحمد لله اللهم إنا نسألك علما نافعا ورزقا طيبا واسعا وعملا متقبلا");
- $("sout").value=L.join("\n");SV(KS,saldo);
+ $("sout").value=L.join("\n");
 }
 $("pg_sl").addEventListener("input",e=>{
  const t=e.target,s=sget(M),i=+t.dataset.i,d=+t.dataset.d;
@@ -341,6 +388,7 @@ $("pg_sl").addEventListener("input",e=>{
  else if(t.matches(".tn"))s.t[i][0]=t.value;
  else if(t.matches(".tj")){t.value=fnum(t.value);s.t[i][1]=t.value}
  else return;
+ SV(KS,saldo);
  calcSaldo();
 });
 $("pg_sl").addEventListener("click",e=>{
@@ -350,6 +398,7 @@ $("pg_sl").addEventListener("click",e=>{
  else if(a==="delx"){s.x.splice(i,1);paintX()}
  else if(a==="addt"){s.t.push(["",""]);paintT()}
  else if(a==="delt"){s.t.splice(i,1);paintT()}
+ SV(KS,saldo,true);
  calcSaldo();
 });
 $("cp2").onclick=async()=>{
@@ -365,14 +414,33 @@ const pk=(m,d)=>{const [y,n]=m.split("-").map(Number),x=new Date(y,n-1+d,1);retu
 const who=v=>v?SET.sh.find(x=>x.k==v||x.n==v):null,mv=k=>D[k]??DEF[k];
 const seed=()=>{if(!D.exp.length&&!D.s){D.exp=SET.sh.map(x=>({k:x.k,r:""}));D.s=1}};
 function newM(m){const p=LG(KM(pk(m,-1)))||{};return{gaji:p.gaji||230,exp:[],tbg:[],masak:(p.masak||["Hamdan","Faruq","Farhan","Andi","Maskun"].map(n=>({n}))).map(x=>({n:x.n,h:0}))}}
-function load(m){M=m;D=LG(KM(m))||newM(m);
- if(!D.tl){const q=LG(KM(pk(m,-1)));if(q&&!D.tbg.length)D.tbg=(q.tbg||[]).map(x=>({n:x.n,j:x.j}));D.tl=1}
- seed();const [y,n]=m.split("-").map(Number);ND=new Date(y,n,0).getDate();$("mon").value=m;SV("kh:cur",m)}
-const save=()=>SV(KM(M),D);
+function loadMonth(m){
+  M=m;
+  D=LG(KM(m))||newM(m);
+  if(!D.tl){const q=LG(KM(pk(m,-1)));if(q&&!D.tbg.length)D.tbg=(q.tbg||[]).map(x=>({n:x.n,j:x.j}));D.tl=1}
+  seed();
+  const [y,n]=m.split("-").map(Number);ND=new Date(y,n,0).getDate();$("mon").value=m;
+  if(unsubMonth){unsubMonth();unsubMonth=null}
+  if(auth.currentUser){
+    unsubMonth=onSnapshot(getDocRef(KM(m)),snap=>{
+      if(snap.exists()&&snap.data().data){
+        isRemote=true;
+        mem[KM(m)]=snap.data().data;
+        if(M===m){
+          D=snap.data().data;
+          if(!D.exp)D.exp=[];if(!D.tbg)D.tbg=[];if(!D.masak)D.masak=[];
+          if(pg!=="in"&&pg!=="sv"&&pg!=="sl")rr();
+        }
+        isRemote=false;
+      }
+    },err=>{console.error("month snapshot err:",err);setSync("Error baca bulan","#ff8a7a")});
+  }
+}
+const save=(imm=false)=>SV(KM(M),D,imm);
 function syncTab(){const s=sget(M),nm_=r=>String(r[0]).replace(/\.$/,""),names=new Set();
  D.tbg.forEach(x=>{const w=who(x.n),nm=w?w.k:String(x.n||"").trim();if(!nm)return;names.add(nm);const amt=x.j?fnum(Math.round(+x.j)):"",r=s.t.find(z=>nm_(z)==nm);
   if(r){if(x.j)r[1]=amt;r[2]=1}else s.t.push([nm,amt,1])});
- s.t=s.t.filter(r=>!r[2]||names.has(nm_(r)));SV(KS,saldo)}
+ s.t=s.t.filter(r=>!r[2]||names.has(nm_(r)));SV(KS,saldo,true)}
 const opt=(v,fn)=>SET.sh.map(x=>`<option value="${esc(x.k)}"${who(v)==x?" selected":""}>${fn(x)}</option>`).join("");
 const selk=(p,v,c="")=>`<select class="${c}" data-p="${p}"><option value="">Pilih</option>${opt(v,x=>esc(x.k)+" — "+esc(x.n))}</select>`;
 const ni=(p,v,ph="",c="",a="p")=>`<input class="${c}" type="number" step="any" inputmode="decimal" data-${a}="${p}" value="${v===0?0:(v||"")}" placeholder="${ph}">`;
@@ -425,7 +493,7 @@ function show(p){if(!auth.currentUser)return;pg=p;const m=MODE[p];last[m]=p;
  if(p==="sv")paintList();rr();window.scrollTo(0,0)}
 $("mode").onclick=e=>{const b=e.target.closest("button");if(b)show(last[+b.dataset.m])};
 $("sub").onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.k)};
-const go=m=>{save();load(m);rr()};
+const go=m=>{save(true);loadMonth(m);rr()};
 $("mon").onchange=e=>e.target.value&&go(e.target.value);$("pv").onclick=()=>go(pk(M,-1));$("nx").onclick=()=>go(pk(M,1));
 
 document.addEventListener("input",e=>{
@@ -454,20 +522,74 @@ document.addEventListener("click",e=>{
  if(a==="ash")SET.sh.push({k:"?",n:"Baru",p:0,d:0});if(a==="dsh")SET.sh.splice(i,1);
  if(a==="clr"){D=newM(M);seed()}
  if(a==="atb"||a==="dtb")syncTab();
- save();SV(KSET,SET);rr()});
+ save(true);SV(KSET,SET,true);rr()});
 
 if(window.visualViewport){const vv=window.visualViewport;const pos=()=>{if(!auth.currentUser)return;const v=Math.max(0,window.innerHeight-vv.height-vv.offsetTop)+"px";$("bar").style.bottom=v;$("bar2").style.bottom=v};vv.addEventListener("resize",pos);vv.addEventListener("scroll",pos);pos()}
 
-let initialized=false;
-function initApp(){
- if(initialized)return;
- initialized=true;
- SET=LG(KSET)||{sh:[{n:"Hamdan",p:42,d:0},{n:"Farhan",p:28,d:20},{n:"Andi",p:20,d:0},{n:"Maskun",p:10,d:15}]};
- SET.sh.forEach(x=>{if(!x.k)x.k=DK[x.n]||String(x.n||"?").charAt(0).toUpperCase()});SV(KSET,SET);
- load(LG("kh:cur")||now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0"));
- const draft=LG("hrm_draft");
- if(draft)setState(draft);else{$("tgl").value=now.getDate();$("bln").value=now.getMonth();$("thn").value=now.getFullYear();resetP()}
- render();
+function clearListeners(){
+  unsubs.forEach(fn=>fn());
+  unsubs=[];
+  if(unsubMonth){unsubMonth();unsubMonth=null}
+}
+
+function startRealtimeSync(){
+  clearListeners();
+  setSync("Menyambung Cloud...","var(--ac)");
+
+  const curM=M||now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+  $("tgl").value=now.getDate();$("bln").value=now.getMonth();$("thn").value=now.getFullYear();
+  resetP();
+  loadMonth(curM);
+
+  // 1. Settings Penyaham
+  unsubs.push(onSnapshot(docMap["kh:set"](),snap=>{
+    isRemote=true;
+    if(snap.exists()&&snap.data().data){
+      SET=snap.data().data;
+      mem[KSET]=SET;
+      if(pg==="st"||pg==="sm"||pg==="ex")rr();
+    }
+    setSync("Tersinkron Real-Time","var(--ok)");
+    isRemote=false;
+  },err=>{console.error(err);setSync("Gagal sync (cek Rules)","#ff8a7a")}));
+
+  // 2. Laporan Harian Tersimpan
+  unsubs.push(onSnapshot(docMap["hrm_laporan"](),snap=>{
+    isRemote=true;
+    if(snap.exists()&&Array.isArray(snap.data().data)){
+      mem["hrm_laporan"]=snap.data().data;
+    }else{
+      mem["hrm_laporan"]=[];
+    }
+    paintList();
+    isRemote=false;
+  },err=>{console.error(err);setSync("Gagal sync (cek Rules)","#ff8a7a")}));
+
+  // 3. Saldo Bulanan
+  unsubs.push(onSnapshot(docMap["hrm_saldo"](),snap=>{
+    isRemote=true;
+    if(snap.exists()&&snap.data().data){
+      saldo=snap.data().data;
+      mem[KS]=saldo;
+      if(pg==="sl")paintSaldo();
+      else if(pg==="sm")rr();
+    }
+    isRemote=false;
+  },err=>{console.error(err);setSync("Gagal sync (cek Rules)","#ff8a7a")}));
+
+  // 4. Draft Input Harian (hanya terapkan jika user sedang tidak mengetik di input)
+  unsubs.push(onSnapshot(docMap["hrm_draft"](),snap=>{
+    if(document.activeElement && document.activeElement.closest("#pg_in")) return;
+    isRemote=true;
+    if(snap.exists()&&snap.data().data){
+      mem["hrm_draft"]=snap.data().data;
+      setState(snap.data().data);
+      render();
+    }
+    isRemote=false;
+  },err=>console.error(err)));
+
+  render();
 }
 
 $("login-form").addEventListener("submit",async e=>{
@@ -485,7 +607,7 @@ $("login-form").addEventListener("submit",async e=>{
 });
 
 $("logout-btn").addEventListener("click",async()=>{
- try{save()}catch(_){}
+ clearListeners();
  await signOut(auth);
 });
 
@@ -494,9 +616,10 @@ onAuthStateChanged(auth,user=>{
   $("auth-gate").classList.add("hide");
   $("app-shell").classList.remove("hide");
   $("user-email").textContent="Login: "+user.email;
-  initApp();
+  startRealtimeSync();
   show(pg||"in");
  }else{
+  clearListeners();
   $("app-shell").classList.add("hide");
   $("bar").classList.add("hide");
   $("bar2").classList.add("hide");
