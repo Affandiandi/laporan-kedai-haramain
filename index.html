@@ -437,9 +437,10 @@ function calc(){const sh=SET.sh,I={},X={};let K=0,KR=0,PH=0;const key=v=>{v=Stri
  <h2>Ringkasan Rupiah</h2><div class="card"><div class="kv"><span>Total pemasukan Rupiah</span><span class="big">${rp(KR)}</span></div></div><h2>Pembagian Saham &amp; Rekapan Akhir EGP</h2>`;
  const all=[...new Set([...sh.map(x=>x.n),...Object.keys(I),...Object.keys(X)])];let ts=0;
  all.forEach(n=>{const i=sh.findIndex(x=>x.n==n),b=i<0?0:fin[i],v=(I[n]||0)-(X[n]||0)-b;ts+=v;h+=`<div class="card"><div class="kv"><b>${i<0?"":esc(sh[i].k)+" · "}${esc(n)}${i<0?"":" ("+(+sh[i].p||0)+"%)"}</b><span class="big ${v<0?"gr":"rd"}">${v<0?"Terima ":"Setor "}${f(Math.abs(v))}</span></div>${i<0?"":kv("Bagian awal",f(aw[i]))+(+sh[i].d?kv("Potongan "+sh[i].d+"%","-"+f(pt[i])):"")+(cv[i]?kv("Tambahan potongan dibagi rata","+"+f(cv[i])):"")}${kv("Bagian saham",f(b))}${kv("Di tangan",f(I[n]||0))}${kv("Pengeluaran",f(X[n]||0))}</div>`});
- h+=`<p class="m">Setor = di tangan − pengeluaran − bagian saham. Terima berarti penyaham menerima uang. Total setor: ${f(ts)}. Total potongan: ${f(tp)}</p><h2>Pembagian Rupiah</h2><div class="card">`;
- sh.forEach(x=>h+=kv(esc(x.k)+" · "+esc(x.n)+" ("+(+x.p||0)+"%)",rp(KR*(+x.p||0)/100)));
- $("sum").innerHTML=h+`</div><p class="m">Rupiah dibagi otomatis sesuai persentase saham.</p>`}
+ h+=`<p class="m">Setor = di tangan − pengeluaran − bagian saham. Terima berarti penyaham menerima uang. Total setor: ${f(ts)}. Total potongan: ${f(tp)}</p><h2>Pembagian Rupiah</h2>`;
+ const aR=sh.map(x=>KR*(+x.p||0)/100),pR=sh.map((x,i)=>aR[i]*(+x.d||0)/100),tR=pR.reduce((a,b)=>a+b,0),cR=sh.map(x=>+x.d?0:(nr?tR/nr:0)),fR=sh.map((x,i)=>aR[i]-pR[i]+cR[i]);
+ sh.forEach((x,i)=>h+=`<div class="card"><div class="kv"><b>${esc(x.k)} · ${esc(x.n)} (${+x.p||0}%)</b><span class="big">${rp(fR[i])}</span></div>${kv("Bagian awal",rp(aR[i]))}${+x.d?kv("Potongan "+x.d+"%","-"+rp(pR[i])):""}${cR[i]?kv("Tambahan potongan dibagi rata","+"+rp(cR[i])):""}</div>`);
+ $("sum").innerHTML=h+`<p class="m">Potongan Rupiah mengikuti persen potongan di halaman Penyaham, dibagi rata ke penyaham tanpa potongan. Total potongan: ${rp(tR)}</p>`}
 
 // ===== navigasi =====
 let pg="in";const last=["in","sl"];
