@@ -449,7 +449,7 @@ let pg="in";const last=["in","sl"];
 const MODE={in:0,sv:0,sl:1,ex:1,sm:1,st:1};
 const SUB=[[["in","Input"],["sv","Tersimpan"]],[["sl","Saldo"],["ex","Pengeluaran"],["sm","Rekap"],["st","Penyaham"]]];
 function rr(){if(pg==="sl")paintSaldo();else if(P[pg]){$("pgM").innerHTML=P[pg]();calc()}}
-function show(p){pg=p;const m=MODE[p];last[m]=p;
+function show(p){pg=p;const m=MODE[p];last[m]=p;SV("hk:pg",p);
  $("mode").querySelectorAll("button").forEach((b,i)=>b.classList.toggle("on",i===m));
  $("sub").innerHTML=SUB[m].map(([k,l])=>`<button data-k="${k}" class="${k===p?"on":""}">${k==="sv"?`Tersimpan (${getSaved().length})`:l}</button>`).join("");
  $("mn").classList.toggle("hide",!m);
@@ -499,7 +499,7 @@ SET.sh.forEach(x=>{if(!x.k)x.k=DK[x.n]||String(x.n||"?").charAt(0).toUpperCase()
 load(LG("kh:cur")||now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0"));
 const draft=LG("hrm_draft");
 if(draft)setState(draft);else{$("tgl").value=now.getDate();$("bln").value=now.getMonth();$("thn").value=now.getFullYear();resetP()}
-render();show("in");
+render();{const lp=LG("hk:pg");show(MODE[lp]!==undefined?lp:"in")}
 }
 
 // ===== login =====
