@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Kedai Haramain</title>
-<meta name="claude:search" content="Aplikasi gabungan Kedai Haramain untuk laporan harian keuangan dan laporan keuangan bulanan. Mode Harian: isi pengeluaran, gaji, penjualan, stok lalu salin laporan WhatsApp. Mode Bulanan: saldo per hari, pengeluaran penyaham, rekap EGP dan Rupiah, pembagian saham. Tampilan gelap bernuansa amber, data tersimpan real-time di Firebase.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍗</text></svg>">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#161618;--card:#232327;--tx:#f2f2f2;--mu:#a0a0a8;--ac:#F5B82E;--ok:#2e9e5b;--bd:#35353b;color-scheme:dark}
@@ -52,129 +52,153 @@ textarea{width:100%;height:260px;background:#161618;color:var(--tx);border:1px s
 .acts .hp{color:#ff8a7a}
 pre{white-space:pre-wrap;background:#161618;border:1px solid var(--bd);border-radius:9px;padding:9px;font:12px/1.4 ui-monospace,monospace;margin:8px 0 0}
 .empty{color:var(--mu);text-align:center;padding:30px 0}
-.hide{display:none!important}
+.hide{display:none}
 .dy{border-top:1px solid var(--bd);padding-top:6px;margin-top:6px}.dy:first-child{border:0;margin:0;padding:0}
 .mr>*{flex:1}.mr .w{flex:0 0 auto}.mr .s{flex:0 0 96px}.mr .nn{flex:0 0 74px;text-align:right;color:var(--ac)}.mr .q{flex:0 0 58px}.kv .d{flex:0 0 112px}
 .dr input,.dr select{padding:8px 4px;font-size:13px}.dr .sb,.dr .sb2{flex:1 1 0}.dr .sr{flex:1.2 1 0}
 .cr input,.cr select{padding:9px 5px;font-size:13px}.cr .c1{flex:0 0 54px}.cr .c2{flex:0 0 96px}.cr .c3{flex:1 1 0}
-.auth-wrap{max-width:400px;margin:48px auto 0}
-.auth-wrap label{display:block;flex:none;margin:10px 0 4px;color:var(--mu);font-size:13px}
-.auth-err{color:#ff8a7a;font-size:13px;margin-top:8px;min-height:18px}
-.top-bar{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-.logout-btn{background:#3a3a41;color:#ff8a7a;padding:8px 12px;font-size:13px;font-weight:600;white-space:nowrap}
-.user-sub{color:var(--mu);font-size:12px;margin-bottom:2px}
-.sync-pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:#2a2a30;color:var(--ok);border:1px solid var(--bd);margin-bottom:8px}
+#login{padding-top:12vh}#login .card{max-width:360px;margin:0 auto}.top{display:flex;justify-content:space-between;align-items:center}.top .x{font-size:13px;color:var(--ac)}
 </style>
 </head>
 <body>
+<div id="ld" class="empty">Memuat…</div>
+<div id="login" class="hide"><div class="card"><h1>Kedai Haramain</h1><div class="sub">Masuk untuk membuka laporan</div>
+<form id="lf"><div class="row"><input id="le" type="email" autocomplete="username" placeholder="Email" required></div><div class="row"><input id="lp" type="password" autocomplete="current-password" placeholder="Password" required></div>
+<button class="add" id="lb" style="margin-top:6px">Masuk</button><div id="lerr" class="m" style="color:#ff8a7a"></div></form></div></div>
+<div id="app" class="hide">
+<div class="top"><h1>Kedai Haramain</h1><button class="x" id="out_btn">Keluar</button></div>
+<div class="sub"><span id="who"></span> · <span id="stat">Tersinkron ✓</span></div>
+<div class="tabs" id="mode"><button data-m="0">Harian</button><button data-m="1">Bulanan</button></div>
+<div class="mn hide" id="mn"><button class="nb" id="pv">‹</button><input type="month" id="mon"><button class="nb" id="nx">›</button></div>
+<div class="tabs" id="sub"></div>
 
-<div id="auth-gate" class="auth-wrap">
-  <div class="card">
-    <h1>Login Kedai Haramain</h1>
-    <div class="sub">Masuk dengan akun bersama (Email &amp; Password) untuk sinkronisasi real-time</div>
-    <form id="login-form">
-      <label for="auth-email">Email</label>
-      <input id="auth-email" type="email" autocomplete="email" required placeholder="kedaiharamain@gmail.com">
-      <label for="auth-pass">Password</label>
-      <input id="auth-pass" type="password" autocomplete="current-password" required placeholder="••••••••">
-      <button id="login-btn" type="submit" class="tabs on" style="width:100%;margin-top:14px;padding:12px;font-size:15px;border-radius:10px">Masuk</button>
-      <div id="auth-err" class="auth-err"></div>
-    </form>
-  </div>
+<div id="pg_in">
+<div class="card"><h2>Tanggal</h2>
+<div class="g4" style="grid-template-columns:1fr 2fr 1.3fr">
+<select id="tgl"></select><select id="bln"></select><input id="thn" type="number" inputmode="numeric">
+</div></div>
+
+<div class="card"><h2>Pengeluaran Umum</h2>
+<div class="row"><label>Ayam</label><input id="ayam" class="n" inputmode="numeric" placeholder="0"><button class="st" id="s_ayam">Belum</button></div>
+<div class="row"><label>Atoroh</label><input id="atoroh" class="n" inputmode="numeric" placeholder="0"><button class="st" id="s_atoroh">Belum</button></div>
+<div class="row"><label>Wirek</label><input id="wirek" class="n" inputmode="numeric" placeholder="0"></div>
+<div class="row"><label>Masak Pagi</label><input id="masak" class="n" inputmode="numeric" placeholder="0"></div>
+<div class="tot emp"><span>Total Pengeluaran Umum</span><b id="tUmum" style="color:var(--ac)">0</b></div>
 </div>
 
-<div id="app-shell" class="hide">
-  <div class="top-bar">
-    <div>
-      <h1>Kedai Haramain</h1>
-      <div class="user-sub" id="user-email"></div>
-      <div class="sync-pill" id="sync-status">● Menghubungkan...</div>
-    </div>
-    <button id="logout-btn" type="button" class="logout-btn">Logout</button>
-  </div>
-  <div class="sub">Laporan harian &amp; keuangan bulanan · sinkron otomatis real-time</div>
-  <div class="tabs" id="mode"><button data-m="0">Harian</button><button data-m="1">Bulanan</button></div>
-  <div class="mn hide" id="mn"><button class="nb" id="pv">‹</button><input type="month" id="mon"><button class="nb" id="nx">›</button></div>
-  <div class="tabs" id="sub"></div>
+<div class="card"><h2>Gaji Karyawan</h2><div id="gaji"></div>
+<div class="tot emp"><span>Total Gaji</span><b id="tGaji2" style="color:var(--ac)">0</b></div></div>
 
-  <div id="pg_in">
-  <div class="card"><h2>Tanggal</h2>
-  <div class="g4" style="grid-template-columns:1fr 2fr 1.3fr">
-  <select id="tgl"></select><select id="bln"></select><input id="thn" type="number" inputmode="numeric">
-  </div></div>
+<div class="card"><h2>Pengeluaran Harian</h2><div id="peng"></div>
+<button class="add" id="addp">+ Tambah Pengeluaran</button></div>
 
-  <div class="card"><h2>Pengeluaran Umum</h2>
-  <div class="row"><label>Ayam</label><input id="ayam" class="n" inputmode="numeric" placeholder="0"><button class="st" id="s_ayam">Belum</button></div>
-  <div class="row"><label>Atoroh</label><input id="atoroh" class="n" inputmode="numeric" placeholder="0"><button class="st" id="s_atoroh">Belum</button></div>
-  <div class="row"><label>Wirek</label><input id="wirek" class="n" inputmode="numeric" placeholder="0"></div>
-  <div class="row"><label>Masak Pagi</label><input id="masak" class="n" inputmode="numeric" placeholder="0"></div>
-  <div class="tot emp"><span>Total Pengeluaran Umum</span><b id="tUmum" style="color:var(--ac)">0</b></div>
-  </div>
-
-  <div class="card"><h2>Gaji Karyawan</h2><div id="gaji"></div>
-  <div class="tot emp"><span>Total Gaji</span><b id="tGaji2" style="color:var(--ac)">0</b></div></div>
-
-  <div class="card"><h2>Pengeluaran Harian</h2><div id="peng"></div>
-  <button class="add" id="addp">+ Tambah Pengeluaran</button></div>
-
-  <div class="card"><h2>Penjualan, Stok &amp; Order</h2>
-  <div class="row"><label>Jual Ayam</label><input id="jAyam" inputmode="numeric"></div>
-  <div class="row"><label>Jual Wirek</label><input id="jWirek" inputmode="numeric"></div>
-  <div class="row"><label>Stok Ayam</label><input id="sAyam" inputmode="numeric"></div>
-  <div class="row"><label>Stok Wirek</label><input id="sWirek" inputmode="numeric"></div>
-  <div class="row"><label>Order Ayam</label><input id="oAyam" inputmode="numeric"></div>
-  <div class="row"><label>Order Wirek</label><input id="oWirek" inputmode="numeric"></div>
-  </div>
-
-  <div class="card"><h2>Bersih &amp; Kotor</h2>
-  <div class="row"><label>Bersih</label><input id="bersih" class="n" inputmode="numeric" placeholder="0"></div>
-  <div class="tot"><span>Total pengeluaran umum</span><b id="tUmum2">0</b></div>
-  <div class="tot"><span>Total gaji</span><b id="tGaji">0</b></div>
-  <div class="tot"><span>Total pengeluaran harian</span><b id="tPeng">0</b></div>
-  <div class="tot"><span>Kotor</span><b id="tKotor" style="color:var(--ac)">0</b></div>
-  <div class="row" style="margin-top:6px"><label>Pj.</label><input id="pj" value="AF"></div>
-  </div>
-
-  <div class="card"><h2>Pratinjau</h2><textarea id="out" readonly></textarea></div>
-  </div>
-
-  <div id="pg_sv" class="hide"><div id="list"></div></div>
-
-  <div id="pg_sl" class="hide">
-  <div class="card"><h2>Bersih Harian</h2><div class="sub">Satu baris: Pj1 | Bersih | Pj2 | Bersih | Rp. Bersih dan Pj. terisi otomatis saat laporan harian disimpan, dan dipakai juga untuk Rekap bulanan.</div><div id="sdays"></div><div class="tot emp"><span>Total Kotor</span><b id="sKotor" style="color:var(--ac)">0</b></div><div class="tot"><span>Total Nominal Rp.</span><b id="sRp">0</b></div></div>
-  <div class="card"><h2>Pengeluaran</h2><div id="sxl"></div><button class="add" data-a="addx">+ Tambah Pengeluaran</button>
-  <div class="tot emp"><span>Total Pengeluaran</span><b id="sPeng">0</b></div><div class="tot"><span>Bersih Akhir</span><b id="sAkhir" style="color:var(--ac)">0</b></div></div>
-  <div class="card"><h2>Tabungan</h2><div id="stl"></div><button class="add" data-a="addt">+ Tambah Tabungan</button>
-  <div class="tot emp"><span>Total Tabungan</span><b id="sTab" style="color:var(--ac)">0</b></div></div>
-  <div class="card"><h2>Pratinjau</h2><textarea id="sout" readonly style="height:320px"></textarea></div>
-  </div>
-
-  <div id="pgM" class="hide"></div>
-
-  <div class="bar hide" id="bar2"><button class="cp" id="cp2">Salin Saldo</button></div>
-  <div class="bar hide" id="bar"><button class="bc" id="bc">Bersihkan</button><button class="bs" id="bs">Simpan</button><button class="cp" id="cp">Salin Laporan</button></div>
+<div class="card"><h2>Penjualan, Stok &amp; Order</h2>
+<div class="row"><label>Jual Ayam</label><input id="jAyam" inputmode="numeric"></div>
+<div class="row"><label>Jual Wirek</label><input id="jWirek" inputmode="numeric"></div>
+<div class="row"><label>Stok Ayam</label><input id="sAyam" inputmode="numeric"></div>
+<div class="row"><label>Stok Wirek</label><input id="sWirek" inputmode="numeric"></div>
+<div class="row"><label>Order Ayam</label><input id="oAyam" inputmode="numeric"></div>
+<div class="row"><label>Order Wirek</label><input id="oWirek" inputmode="numeric"></div>
 </div>
 
+<div class="card"><h2>Bersih &amp; Kotor</h2>
+<div class="row"><label>Bersih</label><input id="bersih" class="n" inputmode="numeric" placeholder="0"></div>
+<div class="tot"><span>Total pengeluaran umum</span><b id="tUmum2">0</b></div>
+<div class="tot"><span>Total gaji</span><b id="tGaji">0</b></div>
+<div class="tot"><span>Total pengeluaran harian</span><b id="tPeng">0</b></div>
+<div class="tot"><span>Kotor</span><b id="tKotor" style="color:var(--ac)">0</b></div>
+<div class="row" style="margin-top:6px"><label>Pj.</label><input id="pj" value="AF"></div>
+</div>
+
+<div class="card"><h2>Pratinjau</h2><textarea id="out" readonly></textarea></div>
+</div>
+
+<div id="pg_sv" class="hide"><div id="list"></div></div>
+
+<div id="pg_sl" class="hide">
+<div class="card"><h2>Bersih Harian</h2><div class="sub">Satu baris: Pj1 | Bersih | Pj2 | Bersih | Rp. Bersih dan Pj. terisi otomatis saat laporan harian disimpan, dan dipakai juga untuk Rekap bulanan.</div><div id="sdays"></div><div class="tot emp"><span>Total Kotor</span><b id="sKotor" style="color:var(--ac)">0</b></div><div class="tot"><span>Total Nominal Rp.</span><b id="sRp">0</b></div></div>
+<div class="card"><h2>Pengeluaran</h2><div id="sxl"></div><button class="add" data-a="addx">+ Tambah Pengeluaran</button>
+<div class="tot emp"><span>Total Pengeluaran</span><b id="sPeng">0</b></div><div class="tot"><span>Bersih Akhir</span><b id="sAkhir" style="color:var(--ac)">0</b></div></div>
+<div class="card"><h2>Tabungan</h2><div id="stl"></div><button class="add" data-a="addt">+ Tambah Tabungan</button>
+<div class="tot emp"><span>Total Tabungan</span><b id="sTab" style="color:var(--ac)">0</b></div></div>
+<div class="card"><h2>Pratinjau</h2><textarea id="sout" readonly style="height:320px"></textarea></div>
+</div>
+
+<div id="pgM" class="hide"></div>
+
+<div class="bar hide" id="bar2"><button class="cp" id="cp2">Salin Saldo</button></div>
+<div class="bar" id="bar"><button class="bc" id="bc">Bersihkan</button><button class="bs" id="bs">Simpan</button><button class="cp" id="cp">Salin Laporan</button></div>
+
+</div>
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { initializeFirestore, collection, doc, setDoc, onSnapshot, getDocFromServer } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,collection,doc,onSnapshot,setDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-const firebaseConfig = {
-  apiKey: "AIzaSyDjvMcP4U873OVJRAl2ClFbl-JUz_v2uag",
-  authDomain: "laporan-kedai-haramain.firebaseapp.com",
-  projectId: "laporan-kedai-haramain",
-  storageBucket: "laporan-kedai-haramain.firebasestorage.app",
-  messagingSenderId: "589726427171",
-  appId: "1:589726427171:web:cbd6591e0290df7c1f6996",
-  measurementId: "G-136KR264HX"
-};
+const fbApp=initializeApp({
+  apiKey:"AIzaSyDjvMcP4U873OVJRAl2ClFbl-JUz_v2uag",
+  authDomain:"laporan-kedai-haramain.firebaseapp.com",
+  projectId:"laporan-kedai-haramain",
+  storageBucket:"laporan-kedai-haramain.firebasestorage.app",
+  messagingSenderId:"589726427171",
+  appId:"1:589726427171:web:cbd6591e0290df7c1f6996"
+});
+const auth=getAuth(fbApp),db=getFirestore(fbApp),col=collection(db,"kedai");
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = initializeFirestore(app, { experimentalForceLongPolling: true, useFetchStreams: false });
+// ===== lapisan data: memori + sinkron Firestore =====
+let USER=null,booted=false,unsub=null,dirtyUI=false;
+const SALDO={},MEMM={},LAPS={};let MEMSET=null;
+const LASTJ={},PEND=new Map();let wt=null;
+const _ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const setStat=(t,bad)=>{const e=document.getElementById("stat");if(e){e.textContent=t;e.style.color=bad?"#ff8a7a":""}};
+const LG=k=>{
+ if(k==="hrm_laporan")return Object.values(LAPS);
+ if(k==="hrm_saldo")return SALDO;
+ if(k==="kh:set")return MEMSET;
+ if(k.startsWith("kh:m:"))return MEMM[k.slice(5)]||null;
+ return _ls.get(k)};
+const SV=(k,v)=>{
+ if(k==="hrm_laporan"){const ks=new Set(v.map(x=>x.key));
+  Object.keys(LAPS).forEach(x=>{if(!ks.has(x)){delete LAPS[x];queue("lap_"+x,null)}});
+  v.forEach(x=>{LAPS[x.key]=x;queue("lap_"+x.key,x)})}
+ else if(k==="hrm_saldo")Object.keys(v).forEach(ym=>queue("saldo_"+ym,v[ym]));
+ else if(k==="kh:set"){MEMSET=v;queue("set",v)}
+ else if(k.startsWith("kh:m:")){const m=k.slice(5);MEMM[m]=v;queue("m_"+m,v)}
+ else _ls.set(k,v)};
+function queue(id,val){PEND.set(id,val);clearTimeout(wt);wt=setTimeout(flush,500)}
+function flush(){
+ const jobs=[];
+ PEND.forEach((val,id)=>{
+  if(val===null){if(LASTJ[id]!==undefined){delete LASTJ[id];jobs.push(deleteDoc(doc(col,id)))}}
+  else{const j=JSON.stringify(val);if(LASTJ[id]!==j){LASTJ[id]=j;jobs.push(setDoc(doc(col,id),{v:j,by:USER?USER.email:""}))}}});
+ PEND.clear();
+ if(!jobs.length)return;
+ setStat("Menyimpan…");
+ Promise.all(jobs).then(()=>setStat("Tersinkron ✓")).catch(e=>setStat("Gagal menyimpan: "+(e.code||e.message),1));
+}
+function applyDoc(id,o){
+ if(id.startsWith("lap_")){const k=id.slice(4);if(o)LAPS[k]=o;else delete LAPS[k]}
+ else if(id.startsWith("saldo_")){const m=id.slice(6);if(o)SALDO[m]=o;else delete SALDO[m]}
+ else if(id==="set"){if(o){MEMSET=o;if(booted)SET=o}}
+ else if(id.startsWith("m_")){const m=id.slice(2);if(o)MEMM[m]=o;else delete MEMM[m];if(booted&&m===M&&o)D=o}
+}
+function refreshUI(){
+ const a=document.activeElement;
+ if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&a.closest("#pgM,#pg_sl")){dirtyUI=true;return}
+ dirtyUI=false;paintList();if(pg!=="in"&&pg!=="sv")rr();
+}
+document.addEventListener("focusout",()=>{if(dirtyUI)setTimeout(refreshUI,250)});
+function startSync(){return new Promise((res,rej)=>{let first=true;
+ unsub=onSnapshot(col,snap=>{let ch=false;
+  snap.docChanges().forEach(c=>{const id=c.doc.id;if(c.doc.metadata.hasPendingWrites)return;
+   if(c.type==="removed"){delete LASTJ[id];applyDoc(id,null);ch=true;return}
+   const j=c.doc.data().v;if(PEND.has(id)||LASTJ[id]===j)return;
+   LASTJ[id]=j;try{applyDoc(id,JSON.parse(j));ch=true}catch(e){}});
+  if(first){first=false;res()}else if(ch&&booted)refreshUI()},
+ err=>{if(first){first=false;rej(err)}else setStat("Sinkron terputus: "+(err.code||err.message),1)})})}
 
-// ===== Helper & State Memori (disinkronkan real-time ke Firestore) =====
+// ===== aplikasi =====
+
 const $=id=>document.getElementById(id);
 const BL=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","Nopember","Desember"];
 const HR=["Ahad","Senin","Selasa","Rabu","Kamis","Jum'at","Sabtu"];
@@ -183,80 +207,6 @@ const num=v=>{const s=String(v||"").replace(/\./g,"").replace(",",".");const n=p
 const fmt=n=>Math.round(n).toLocaleString("id-ID");
 const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
 const now=new Date();
-
-// Cache memori in-app + mirror ke Firestore
-const mem={};
-const timers={};
-let unsubs=[];
-let unsubMonth=null;
-let isRemote=false;
-// Hindari menimpa draft cloud dengan nilai default saat aplikasi mulai.
-let suppressDraftSave=false;
-let pendingRemoteDraft=null;
-const writeChains={};
-
-const docMap={
-  "hrm_laporan": () => doc(db,"kedai_haramain","laporan"),
-  "hrm_saldo": () => doc(db,"kedai_haramain","saldo"),
-  "kh:set": () => doc(db,"kedai_haramain","settings"),
-  "hrm_draft": () => doc(db,"kedai_haramain","draf")
-};
-const getDocRef=k=>{
-  if(docMap[k])return docMap[k]();
-  if(k.startsWith("kh:m:")){const mid=String(k.slice(5)||"").trim();if(!mid)return null;return doc(collection(db,"kedai_haramain","months"),mid);}
-  return null;
-};
-
-
-function cleanForFirestore(val, seen=new WeakSet()){
-  if(val === null || val === undefined) return null;
-  if(typeof val === "number") return Number.isFinite(val) ? val : 0;
-  if(typeof val === "string" || typeof val === "boolean") return val;
-  if(typeof val === "function" || typeof val === "symbol" || typeof val === "bigint") return null;
-  if(typeof val === "object"){
-    if(seen.has(val)) return null;
-    seen.add(val);
-    if(Array.isArray(val)) return val.map(v=>cleanForFirestore(v,seen));
-    const out = {};
-    for(const [k,v] of Object.entries(val)){
-      if(v === undefined || typeof v === "function" || typeof v === "symbol") continue;
-      out[k] = cleanForFirestore(v,seen);
-    }
-    return out;
-  }
-  return String(val);
-}
-
-function setSync(txt,color="var(--ok)"){
-  const el=$("sync-status");
-  if(el){el.textContent="● "+txt;el.style.color=color}
-}
-
-function LG(k){return mem[k]!==undefined?mem[k]:null}
-function SV(k,v,immediate=false){
-  mem[k]=v;
-  if(isRemote||!auth.currentUser)return;
-  const ref=getDocRef(k);
-  if(!ref)return;
-  clearTimeout(timers[k]);
-  const payload=cleanForFirestore(v);
-  const write=()=>{
-    setSync("Menyimpan...","var(--ac)");
-    // Serialisasi penulisan per dokumen agar request lama tidak menimpa data terbaru.
-    writeChains[k]=(writeChains[k]||Promise.resolve()).catch(()=>{}).then(async()=>{
-      if(!auth.currentUser) return;
-      await setDoc(ref,{data:payload,updatedAt:Date.now()},{merge:true});
-    }).then(()=>{
-      setSync("Tersinkron Real-Time","var(--ok)");
-    }).catch(err=>{
-      console.error("Firestore write error:",k,err, payload);
-      setSync("Gagal simpan ["+k+"]: "+(err.code||err.message),"#ff8a7a");
-    });
-  };
-  if(immediate) write();
-  else timers[k]=setTimeout(write,350);
-}
-
 for(let i=1;i<=31;i++)$("tgl").add(new Option(i,i));
 BL.forEach((b,i)=>$("bln").add(new Option(b,i)));
 const gi=(i,f)=>document.querySelector(`.g[data-i="${i}"][data-f="${f}"]`);
@@ -278,22 +228,14 @@ $("addp").onclick=()=>addP();
 function resetP(){$("peng").innerHTML="";for(let i=0;i<3;i++)addP()}
 
 const IDS=["tgl","bln","thn","pj","ayam","atoroh","wirek","masak","jAyam","jWirek","sAyam","sWirek","oAyam","oWirek","bersih"];
-function getState(){return{f:Object.fromEntries(IDS.map(i=>[i,String($(i).value||"")])),l:{ayam:!!lunas.ayam,atoroh:!!lunas.atoroh},
- g:KARY.map((_,i)=>({p:String(gi(i,"p").value||""),o:String(gi(i,"o").value||""),b:String(gi(i,"b").value||""),t:String(gi(i,"t").value||"")})),
- p:[...document.querySelectorAll("#peng .row")].map(r=>({j:String(r.querySelector(".pj_").value||""),k:String(r.querySelector(".pk_").value||"")}))}}
+function getState(){return{f:Object.fromEntries(IDS.map(i=>[i,$(i).value])),l:{...lunas},
+ g:KARY.map((_,i)=>["p","o","b","t"].map(f=>gi(i,f).value)),
+ p:[...document.querySelectorAll("#peng .row")].map(r=>[r.querySelector(".pj_").value,r.querySelector(".pk_").value])}}
 function setState(s){if(!s)return;
  IDS.forEach(i=>{if(s.f&&s.f[i]!==undefined)$(i).value=s.f[i]});
  lunas.ayam=!!(s.l&&s.l.ayam);lunas.atoroh=!!(s.l&&s.l.atoroh);paintL();
- (s.g||[]).forEach((r,i)=>{
-   if(Array.isArray(r)){["p","o","b","t"].forEach((f,x)=>{if(gi(i,f))gi(i,f).value=r[x]??""});}
-   else if(r&&typeof r==="object"){["p","o","b","t"].forEach(f=>{if(gi(i,f))gi(i,f).value=r[f]??""});}
- });
- $("peng").innerHTML="";
- const rows=(s.p&&s.p.length?s.p:[{j:"",k:""},{j:"",k:""},{j:"",k:""}]);
- rows.forEach(r=>{
-   if(Array.isArray(r))addP(r[0]??"",r[1]??"");
-   else addP(r?.j??"",r?.k??"");
- });}
+ (s.g||[]).forEach((r,i)=>["p","o","b","t"].forEach((f,x)=>{if(gi(i,f))gi(i,f).value=r[x]}));
+ $("peng").innerHTML="";(s.p&&s.p.length?s.p:[["",""],["",""],["",""]]).forEach(r=>addP(r[0],r[1]));}
 
 function build(){
  const gr=KARY.map((k,i)=>{const g=f=>num(gi(i,f).value);const parts=[g("p"),g("o"),g("b"),g("t")].filter(x=>x>0);return{nama:k[0],parts,sum:parts.reduce((a,b)=>a+b,0)}});
@@ -325,7 +267,7 @@ function render(){
  b.gr.forEach((r,i)=>$("gt"+i).textContent=fmt(r.sum));
  $("tPeng").textContent=fmt(b.tp);$("tKotor").textContent=fmt(b.kotor);
  $("out").value=b.text;
- if(!suppressDraftSave) SV("hrm_draft",getState());
+ SV("hrm_draft",getState());
 }
 
 function armed(btn,label,fn){btn.onclick=()=>{
@@ -344,17 +286,18 @@ $("cp").onclick=async()=>{
  try{await navigator.clipboard.writeText($("out").value)}catch(e){$("out").select();document.execCommand("copy")}
  flash($("cp"),"Tersalin ✓")};
 
+// laporan tersimpan
 const getSaved=()=>LG("hrm_laporan")||[];
 $("bs").onclick=()=>{
- const b=build(),arr=[...getSaved()];
+ const b=build(),arr=getSaved();
  const item={key:b.key,label:b.label,kotor:b.kotor,bersih:b.bersih,text:b.text,state:getState()};
  const i=arr.findIndex(x=>x.key===b.key);
  if(i>=0){arr[i]=item;flash($("bs"),"Diperbarui ✓")}else{arr.push(item);flash($("bs"),"Tersimpan ✓")}
- SV("hrm_laporan",arr,true);syncSaldo(b);paintList();
+ SV("hrm_laporan",arr);syncSaldo(b);paintList();
 };
 const open_={};
 function paintList(){
- const arr=getSaved().slice().sort((a,b)=>b.key.localeCompare(a.key));
+ const arr=getSaved().sort((a,b)=>b.key.localeCompare(a.key));
  const tb=document.querySelector('#sub [data-k="sv"]');if(tb)tb.textContent=`Tersimpan (${arr.length})`;
  $("list").innerHTML=arr.length?arr.map(x=>`<div class="card"><div class="it"><b>${x.label}</b><small>Kotor ${fmt(x.kotor)} · Bersih ${fmt(x.bersih)}</small></div>
  ${open_[x.key]?`<pre>${x.text.replace(/&/g,"&amp;").replace(/</g,"&lt;")}</pre>`:""}
@@ -367,28 +310,29 @@ $("list").onclick=async e=>{
  else if(a==="salin"){try{await navigator.clipboard.writeText(x.text)}catch(_){}b.textContent="Tersalin ✓";setTimeout(paintList,1200)}
  else if(a==="muat"){setState(x.state);render();show("in")}
  else if(a==="hapus"){
-  if(b.dataset.arm){SV("hrm_laporan",arr.filter(z=>z.key!==k),true);unsync(k);paintList()}
+  if(b.dataset.arm){SV("hrm_laporan",arr.filter(z=>z.key!==k));unsync(k);paintList()}
   else{b.dataset.arm="1";b.classList.add("armed");b.textContent="Yakin?";setTimeout(()=>{if(b.isConnected){b.dataset.arm="";b.classList.remove("armed");b.textContent="Hapus"}},3000)}
  }
 };
 
+// ===== saldo bulanan (sumber pemasukan harian untuk Rekap) =====
 const KS="hrm_saldo";
-let saldo={};
-let M="",D={},SET={sh:[{n:"Hamdan",p:42,d:0,k:"H"},{n:"Farhan",p:28,d:20,k:"F"},{n:"Andi",p:20,d:0,k:"AF"},{n:"Maskun",p:10,d:15,k:"M"}]},ND=30;
+const saldo=SALDO;
+const SEED={"2026-12":{e:{1:{p:"F",b:"4.000"},3:{p:"AF",b:"4.100"},4:{p:"AF",b:"770"},5:{p:"H",b:"2.000"},7:{p:"AF",b:"1.875"},10:{p:"AF",b:"5.020"},11:{p:"AF",b:"2.300"},14:{p:"AF",b:"1.220"},17:{p:"AF",b:"2.300"},19:{p:"H",b:"1.300"}},
+ x:[["Seember Megi, tum","1.350","H"],["Obat kecoa","265","H"]],t:[["M","2.000"],["H","3.275"],["F","2.085"],["AF","3.000"]]}};
+let M="",D={},SET={},ND=30;
 const ym=()=>{const [y,m]=M.split("-").map(Number);return[y,m-1]};
 const sget=k=>saldo[k]||(saldo[k]={e:{},x:[],t:[]});
 const dim=(y,m)=>new Date(y,m+1,0).getDate();
 const fnum=v=>{const n=String(v).replace(/\D/g,"");return n?(+n).toLocaleString("id-ID"):""};
 function syncSaldo(b){
  const y=+$("thn").value,m=+$("bln").value,d=+$("tgl").value;
- const ymKey=`${y}-${String(m+1).padStart(2,"0")}`;
- if(!Number.isFinite(y)||!Number.isFinite(m)||!Number.isFinite(d))return;
- const s=sget(ymKey);
- s.e[String(d)]=Object.assign(s.e[String(d)]||{},{p:String($("pj").value||"AF").trim()||"AF",b:b.bersih>0?String(fmt(b.bersih)):"",a:1});
- SV(KS,saldo,true);
+ const s=sget(`${y}-${String(m+1).padStart(2,"0")}`);
+ s.e[d]=Object.assign(s.e[d]||{},{p:$("pj").value.trim()||"AF",b:b.bersih>0?fmt(b.bersih):"",a:1});
+ SV(KS,saldo);
 }
 function unsync(k){const ym_=k.slice(0,7),d=+k.slice(8);
- if(saldo[ym_]&&saldo[ym_].e[d]&&saldo[ym_].e[d].a){delete saldo[ym_].e[d];SV(KS,saldo,true)}}
+ if(saldo[ym_]&&saldo[ym_].e[d]&&saldo[ym_].e[d].a){delete saldo[ym_].e[d];SV(KS,saldo)}}
 function paintX(){const s=sget(M);$("sxl").innerHTML=s.x.map((r,i)=>`<div class="row"><input class="xk" data-i="${i}" placeholder="Keterangan" value="${esc(r[0])}"><input class="xj" data-i="${i}" inputmode="numeric" placeholder="Jumlah" value="${esc(r[1])}" style="flex:0 0 78px"><input class="xp" data-i="${i}" placeholder="Pj" value="${esc(r[2])}" style="flex:0 0 52px"><button class="x" data-a="delx" data-i="${i}">✕</button></div>`).join("")}
 function paintT(){const s=sget(M);$("stl").innerHTML=s.t.map((r,i)=>`<div class="row"><input class="tn" data-i="${i}" placeholder="Nama" value="${esc(r[0])}" style="flex:0 0 90px"><input class="tj" data-i="${i}" inputmode="numeric" placeholder="Jumlah" value="${esc(r[1])}"><button class="x" data-a="delt" data-i="${i}">✕</button></div>`).join("")}
 const pjSel=(c,d,v)=>{v=v||"";const ks=SET.sh.map(x=>x.k);return `<select class="${c}" data-d="${d}" style="flex:0 0 56px"><option value="">${c==="sp"?"Pj1":"Pj2"}</option>${(v&&!ks.includes(v)?[v]:[]).concat(ks).map(k=>`<option value="${esc(k)}"${k===v?" selected":""}>${esc(k)}</option>`).join("")}</select>`};
@@ -412,7 +356,7 @@ function calcSaldo(){
  L.push("",`*📉TOTAL PENGELUARAN: £ ${fmt(px)}*`,"","",`*📈BERSIH AKHIR : £ ${fmt(kotor-px)}*`,`*📈TABUNGAN      : ${fmt(tb)}*`,"");
  s.t.forEach(r=>{if(r[0]||r[1])L.push(`- ${String(r[0]).replace(/\.$/,"")}. ${r[1]}`)});
  L.push("","الحمد لله اللهم إنا نسألك علما نافعا ورزقا طيبا واسعا وعملا متقبلا");
- $("sout").value=L.join("\n");
+ $("sout").value=L.join("\n");SV(KS,saldo);
 }
 $("pg_sl").addEventListener("input",e=>{
  const t=e.target,s=sget(M),i=+t.dataset.i,d=+t.dataset.d;
@@ -426,7 +370,6 @@ $("pg_sl").addEventListener("input",e=>{
  else if(t.matches(".tn"))s.t[i][0]=t.value;
  else if(t.matches(".tj")){t.value=fnum(t.value);s.t[i][1]=t.value}
  else return;
- SV(KS,saldo);
  calcSaldo();
 });
 $("pg_sl").addEventListener("click",e=>{
@@ -436,13 +379,13 @@ $("pg_sl").addEventListener("click",e=>{
  else if(a==="delx"){s.x.splice(i,1);paintX()}
  else if(a==="addt"){s.t.push(["",""]);paintT()}
  else if(a==="delt"){s.t.splice(i,1);paintT()}
- SV(KS,saldo,true);
  calcSaldo();
 });
 $("cp2").onclick=async()=>{
  try{await navigator.clipboard.writeText($("sout").value)}catch(e){$("sout").select();document.execCommand("copy")}
  flash($("cp2"),"Tersalin ✓")};
 
+// ===== keuangan bulanan (EGP & Rupiah, penyaham) =====
 const KSET="kh:set",KM=m=>"kh:m:"+m,DEF={igar:8000,infak:500,tab:1000,makan:500},DK={Hamdan:"H",Farhan:"F",Andi:"AF",Maskun:"M"};
 const nf=n=>Math.abs(n).toLocaleString("id-ID",{minimumFractionDigits:2,maximumFractionDigits:2}),f=n=>(n<-.004?"-":"")+"£"+nf(n),rp=n=>(n<-.004?"-":"")+"Rp"+nf(n);
 function ev(s){s=String(s||"").replace(/,/g,".").replace(/\s/g,"");if(!/^[\d+\-*/.]+$/.test(s))return 0;let t=0;(s.match(/[+-]?[^+-]+/g)||[]).forEach(p=>{const sg=p[0]=="-"?-1:1;p=p.replace(/^[+-]/,"");const a=p.split(/([*/])/);let v=parseFloat(a[0])||0;for(let i=1;i<a.length;i+=2){const w=parseFloat(a[i+1])||0;v=a[i]=="*"?v*w:(w?v/w:0)}t+=sg*v});return t}
@@ -452,35 +395,14 @@ const pk=(m,d)=>{const [y,n]=m.split("-").map(Number),x=new Date(y,n-1+d,1);retu
 const who=v=>v?SET.sh.find(x=>x.k==v||x.n==v):null,mv=k=>D[k]??DEF[k];
 const seed=()=>{if(!D.exp.length&&!D.s){D.exp=SET.sh.map(x=>({k:x.k,r:""}));D.s=1}};
 function newM(m){const p=LG(KM(pk(m,-1)))||{};return{gaji:p.gaji||230,exp:[],tbg:[],masak:(p.masak||["Hamdan","Faruq","Farhan","Andi","Maskun"].map(n=>({n}))).map(x=>({n:x.n,h:0}))}}
-function loadMonth(m){
-  M=m;
-  D=LG(KM(m))||newM(m);
-  if(!D.tl){const q=LG(KM(pk(m,-1)));if(q&&!D.tbg.length)D.tbg=(q.tbg||[]).map(x=>({n:x.n,j:x.j}));D.tl=1}
-  seed();
-  const [y,n]=m.split("-").map(Number);ND=new Date(y,n,0).getDate();$("mon").value=m;
-  if(unsubMonth){unsubMonth();unsubMonth=null}
-  if(auth.currentUser){
-    const mRef=getDocRef(KM(m));
-    if(!mRef)return;
-    unsubMonth=onSnapshot(mRef,snap=>{
-      if(snap.exists()&&snap.data().data){
-        isRemote=true;
-        mem[KM(m)]=snap.data().data;
-        if(M===m){
-          D=snap.data().data;
-          if(!D.exp)D.exp=[];if(!D.tbg)D.tbg=[];if(!D.masak)D.masak=[];
-          if(pg!=="in"&&pg!=="sv"&&pg!=="sl")rr();
-        }
-        isRemote=false;
-      }
-    },err=>{console.error("month snapshot err:",err);setSync("Error bulan: "+(err.code||err.message),"#ff8a7a")});
-  }
-}
-const save=(imm=false)=>SV(KM(M),D,imm);
+function load(m){M=m;D=LG(KM(m))||newM(m);
+ if(!D.tl){const q=LG(KM(pk(m,-1)));if(q&&!D.tbg.length)D.tbg=(q.tbg||[]).map(x=>({n:x.n,j:x.j}));D.tl=1}
+ seed();const [y,n]=m.split("-").map(Number);ND=new Date(y,n,0).getDate();$("mon").value=m;SV("kh:cur",m)}
+const save=()=>SV(KM(M),D);
 function syncTab(){const s=sget(M),nm_=r=>String(r[0]).replace(/\.$/,""),names=new Set();
  D.tbg.forEach(x=>{const w=who(x.n),nm=w?w.k:String(x.n||"").trim();if(!nm)return;names.add(nm);const amt=x.j?fnum(Math.round(+x.j)):"",r=s.t.find(z=>nm_(z)==nm);
   if(r){if(x.j)r[1]=amt;r[2]=1}else s.t.push([nm,amt,1])});
- s.t=s.t.filter(r=>!r[2]||names.has(nm_(r)));SV(KS,saldo,true)}
+ s.t=s.t.filter(r=>!r[2]||names.has(nm_(r)));SV(KS,saldo)}
 const opt=(v,fn)=>SET.sh.map(x=>`<option value="${esc(x.k)}"${who(v)==x?" selected":""}>${fn(x)}</option>`).join("");
 const selk=(p,v,c="")=>`<select class="${c}" data-p="${p}"><option value="">Pilih</option>${opt(v,x=>esc(x.k)+" — "+esc(x.n))}</select>`;
 const ni=(p,v,ph="",c="",a="p")=>`<input class="${c}" type="number" step="any" inputmode="decimal" data-${a}="${p}" value="${v===0?0:(v||"")}" placeholder="${ph}">`;
@@ -519,11 +441,12 @@ function calc(){const sh=SET.sh,I={},X={};let K=0,KR=0,PH=0;const key=v=>{v=Stri
  sh.forEach(x=>h+=kv(esc(x.k)+" · "+esc(x.n)+" ("+(+x.p||0)+"%)",rp(KR*(+x.p||0)/100)));
  $("sum").innerHTML=h+`</div><p class="m">Rupiah dibagi otomatis sesuai persentase saham.</p>`}
 
+// ===== navigasi =====
 let pg="in";const last=["in","sl"];
 const MODE={in:0,sv:0,sl:1,ex:1,sm:1,st:1};
 const SUB=[[["in","Input"],["sv","Tersimpan"]],[["sl","Saldo"],["ex","Pengeluaran"],["sm","Rekap"],["st","Penyaham"]]];
 function rr(){if(pg==="sl")paintSaldo();else if(P[pg]){$("pgM").innerHTML=P[pg]();calc()}}
-function show(p){if(!auth.currentUser)return;pg=p;const m=MODE[p];last[m]=p;
+function show(p){pg=p;const m=MODE[p];last[m]=p;
  $("mode").querySelectorAll("button").forEach((b,i)=>b.classList.toggle("on",i===m));
  $("sub").innerHTML=SUB[m].map(([k,l])=>`<button data-k="${k}" class="${k===p?"on":""}">${k==="sv"?`Tersimpan (${getSaved().length})`:l}</button>`).join("");
  $("mn").classList.toggle("hide",!m);
@@ -533,11 +456,10 @@ function show(p){if(!auth.currentUser)return;pg=p;const m=MODE[p];last[m]=p;
  if(p==="sv")paintList();rr();window.scrollTo(0,0)}
 $("mode").onclick=e=>{const b=e.target.closest("button");if(b)show(last[+b.dataset.m])};
 $("sub").onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.k)};
-const go=m=>{save(true);loadMonth(m);rr()};
+const go=m=>{load(m);rr()};
 $("mon").onchange=e=>e.target.value&&go(e.target.value);$("pv").onclick=()=>go(pk(M,-1));$("nx").onclick=()=>go(pk(M,1));
 
 document.addEventListener("input",e=>{
- if(!auth.currentUser)return;
  const t=e.target;
  if(t.closest("#pg_in")){
   if(t.matches(".n,.g,.pj_")){const n=t.value.replace(/\D/g,"");t.value=n?(+n).toLocaleString("id-ID"):""}
@@ -547,12 +469,11 @@ document.addEventListener("input",e=>{
  else if(t.dataset.s){setp(SET,t.dataset.s,v);SV(KSET,SET);calc()}
 });
 document.addEventListener("change",e=>{
- if(!auth.currentUser)return;
  if(e.target.closest("#pg_in"))render();
  else if(e.target.dataset.s)rr();
 });
 document.addEventListener("click",e=>{
- const b=e.target.closest("button");if(!b||!b.closest("#pgM")||!auth.currentUser)return;
+ const b=e.target.closest("button");if(!b||!b.closest("#pgM"))return;
  const a=b.dataset.a,i=+b.dataset.i;if(!a)return;
  if((a==="dsh"||a==="clr")&&!b.dataset.arm){const o=b.textContent;b.dataset.arm="1";b.classList.add("armed");b.textContent="Ketuk lagi: yakin?";
   setTimeout(()=>{if(b.isConnected){b.dataset.arm="";b.classList.remove("armed");b.textContent=o}},3000);return}
@@ -562,186 +483,36 @@ document.addEventListener("click",e=>{
  if(a==="ash")SET.sh.push({k:"?",n:"Baru",p:0,d:0});if(a==="dsh")SET.sh.splice(i,1);
  if(a==="clr"){D=newM(M);seed()}
  if(a==="atb"||a==="dtb")syncTab();
- save(true);SV(KSET,SET,true);rr()});
+ save();SV(KSET,SET);rr()});
 
-if(window.visualViewport){const vv=window.visualViewport;const pos=()=>{if(!auth.currentUser)return;const v=Math.max(0,window.innerHeight-vv.height-vv.offsetTop)+"px";$("bar").style.bottom=v;$("bar2").style.bottom=v};vv.addEventListener("resize",pos);vv.addEventListener("scroll",pos);pos()}
+// tombol di atas keyboard
+if(window.visualViewport){const vv=window.visualViewport;const pos=()=>{const v=Math.max(0,window.innerHeight-vv.height-vv.offsetTop)+"px";$("bar").style.bottom=v;$("bar2").style.bottom=v};vv.addEventListener("resize",pos);vv.addEventListener("scroll",pos);pos()}
 
-
-// Terapkan draft dari perangkat lain setelah pengguna selesai mengetik.
-document.addEventListener("focusout",e=>{
-  if(!e.target.closest("#pg_in")) return;
-  setTimeout(()=>{
-    if(!pendingRemoteDraft) return;
-    if(document.activeElement && document.activeElement.closest("#pg_in")) return;
-    const draft=pendingRemoteDraft;
-    pendingRemoteDraft=null;
-    isRemote=true;
-    try{mem["hrm_draft"]=draft;setState(draft);render();}
-    finally{isRemote=false;}
-  },0);
-});
-
-function clearListeners(){
-  pendingRemoteDraft=null;
-  Object.values(timers).forEach(clearTimeout);
-  unsubs.forEach(fn=>fn());
-  unsubs=[];
-  if(unsubMonth){unsubMonth();unsubMonth=null}
+function bootApp(){
+booted=true;
+if(!Object.keys(SALDO).length){Object.assign(SALDO,SEED);SV(KS,SALDO)}
+SET=LG(KSET)||{sh:[{n:"Hamdan",p:42,d:0},{n:"Farhan",p:28,d:20},{n:"Andi",p:20,d:0},{n:"Maskun",p:10,d:15}]};
+SET.sh.forEach(x=>{if(!x.k)x.k=DK[x.n]||String(x.n||"?").charAt(0).toUpperCase()});SV(KSET,SET);
+load(LG("kh:cur")||now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0"));
+const draft=LG("hrm_draft");
+if(draft)setState(draft);else{$("tgl").value=now.getDate();$("bln").value=now.getMonth();$("thn").value=now.getFullYear();resetP()}
+render();show("in");
 }
 
-function startRealtimeSync(){
-  clearListeners();
-  setSync("Menyambung Cloud...","var(--ac)");
-
-  const curM=M||now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
-  $("tgl").value=now.getDate();$("bln").value=now.getMonth();$("thn").value=now.getFullYear();
-  resetP();
-  loadMonth(curM);
-
-  // 1. Settings Penyaham
-  unsubs.push(onSnapshot(docMap["kh:set"](),snap=>{
-    isRemote=true;
-    if(snap.exists()&&snap.data().data){
-      SET=snap.data().data;
-      mem[KSET]=SET;
-      if(pg==="st"||pg==="sm"||pg==="ex")rr();
-    }
-    setSync("Tersinkron Real-Time","var(--ok)");
-    isRemote=false;
-  },err=>{console.error(err);setSync("Error sync: "+(err.code||err.message),"#ff8a7a")}));
-
-  // 2. Laporan Harian Tersimpan
-  unsubs.push(onSnapshot(docMap["hrm_laporan"](),snap=>{
-    isRemote=true;
-    if(snap.exists()&&Array.isArray(snap.data().data)){
-      mem["hrm_laporan"]=snap.data().data;
-    }else{
-      mem["hrm_laporan"]=[];
-    }
-    paintList();
-    isRemote=false;
-  },err=>{console.error(err);setSync("Error sync: "+(err.code||err.message),"#ff8a7a")}));
-
-  // 3. Saldo Bulanan
-  unsubs.push(onSnapshot(docMap["hrm_saldo"](),snap=>{
-    isRemote=true;
-    if(snap.exists()&&snap.data().data){
-      saldo=snap.data().data;
-      mem[KS]=saldo;
-      if(pg==="sl")paintSaldo();
-      else if(pg==="sm")rr();
-    }
-    isRemote=false;
-  },err=>{console.error(err);setSync("Error sync: "+(err.code||err.message),"#ff8a7a")}));
-
-  // 4. Draft Input Harian.
-  // Paksa pembacaan awal dari server. Snapshot cache saja tidak cukup untuk
-  // menyatakan data cloud sudah dimuat.
-  let draftServerLoaded=false;
-  const applyServerDraft=(snap,source="listener")=>{
-    if(!snap || !snap.exists()){
-      if(!draftServerLoaded){
-        draftServerLoaded=true;
-        setSync("Dokumen draft tidak ditemukan di server","#ffb454");
-      }
-      return;
-    }
-    const body=snap.data()||{};
-    const remoteDraft=body.data;
-    if(!remoteDraft || typeof remoteDraft!=="object"){
-      if(!draftServerLoaded){
-        draftServerLoaded=true;
-        setSync("Dokumen ada, tetapi field data kosong/tidak valid","#ffb454");
-      }
-      return;
-    }
-    // Jangan menerapkan fallback lama setelah listener server sudah diterapkan.
-    if(draftServerLoaded && source==="fallback") return;
-    const wasAlreadyLoaded=draftServerLoaded;
-    draftServerLoaded=true;
-    const activeInput=document.activeElement && document.activeElement.closest("#pg_in");
-    if(wasAlreadyLoaded && activeInput && source==="listener"){
-      pendingRemoteDraft=remoteDraft;
-      setSync("Draft cloud diterima · menunggu input selesai","var(--ac)");
-      return;
-    }
-    isRemote=true;
-    try{
-      pendingRemoteDraft=null;
-      mem["hrm_draft"]=remoteDraft;
-      setState(remoteDraft);
-      render();
-      setSync("Draft dimuat dari server · Tersinkron Real-Time","var(--ok)");
-    }catch(err){
-      console.error("Gagal menerapkan draft dari Firestore:",err);
-      setSync("Gagal menerapkan draft: "+(err.code||err.message),"#ff8a7a");
-    }finally{
-      isRemote=false;
-    }
-  };
-
-  unsubs.push(onSnapshot(docMap["hrm_draft"](),{includeMetadataChanges:true},snap=>{
-    if(snap.metadata && snap.metadata.fromCache){
-      if(!draftServerLoaded) setSync("Memuat draft dari cloud...","var(--ac)");
-      return;
-    }
-    applyServerDraft(snap,"listener");
-  },err=>{
-    console.error("draft snapshot error:",err);
-    setSync("Gagal membaca draft: "+(err.code||err.message),"#ff8a7a");
-  }));
-
-  // Fallback pembacaan server satu kali. Ini juga memberi pesan error spesifik
-  // bila browser tidak dapat mencapai Firestore.
-  getDocFromServer(docMap["hrm_draft"]()).then(snap=>{
-    if(!draftServerLoaded) applyServerDraft(snap,"fallback");
-  }).catch(err=>{
-    console.error("getDocFromServer draft error:",err);
-    if(!draftServerLoaded){
-      setSync("Tidak bisa membaca draft dari server: "+(err.code||err.message),"#ff8a7a");
-    }
-  });
-
-  // Render awal hanya untuk tampilan; snapshot Firestore harus membaca draft lama dulu.
-  suppressDraftSave=true;
-  try{render();}finally{suppressDraftSave=false;}
-}
-
-$("login-form").addEventListener("submit",async e=>{
- e.preventDefault();
- $("auth-err").textContent="";
- $("login-btn").disabled=true;
- try{
-  await signInWithEmailAndPassword(auth,$("auth-email").value.trim(),$("auth-pass").value);
-  $("auth-pass").value="";
- }catch(err){
-  $("auth-err").textContent="Email atau password salah.";
- }finally{
-  $("login-btn").disabled=false;
- }
+// ===== login =====
+onAuthStateChanged(auth,async u=>{
+ $("ld").classList.add("hide");
+ if(!u){USER=null;$("app").classList.add("hide");$("login").classList.remove("hide");return}
+ USER=u;
+ try{if(!unsub)await startSync()}catch(e){$("lerr").textContent="Gagal memuat data: "+(e.code||e.message);$("login").classList.remove("hide");return}
+ $("login").classList.add("hide");$("who").textContent=u.email;$("app").classList.remove("hide");
+ if(!booted)bootApp();
 });
-
-$("logout-btn").addEventListener("click",async()=>{
- clearListeners();
- await signOut(auth);
-});
-
-onAuthStateChanged(auth,user=>{
- if(user){
-  $("auth-gate").classList.add("hide");
-  $("app-shell").classList.remove("hide");
-  $("user-email").textContent="Login: "+user.email;
-  startRealtimeSync();
-  show(pg||"in");
- }else{
-  clearListeners();
-  $("app-shell").classList.add("hide");
-  $("bar").classList.add("hide");
-  $("bar2").classList.add("hide");
-  $("auth-gate").classList.remove("hide");
-  $("user-email").textContent="";
- }
-});
+$("lf").onsubmit=async e=>{e.preventDefault();$("lerr").textContent="";$("lb").disabled=true;
+ try{await signInWithEmailAndPassword(auth,$("le").value.trim(),$("lp").value)}
+ catch(err){$("lerr").textContent=/invalid-credential|wrong-password|user-not-found|invalid-email/.test(err.code||"")?"Email atau password salah.":"Gagal masuk: "+(err.code||err.message)}
+ $("lb").disabled=false};
+$("out_btn").onclick=async()=>{await signOut(auth);location.reload()};
 </script>
 </body>
 </html>
