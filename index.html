@@ -408,8 +408,8 @@ const selk=(p,v,c="")=>`<select class="${c}" data-p="${p}"><option value="">Pili
 const ni=(p,v,ph="",c="",a="p")=>`<input class="${c}" type="number" step="any" inputmode="decimal" data-${a}="${p}" value="${v===0?0:(v||"")}" placeholder="${ph}">`;
 const tx=(p,v,ph="",c="",a="p")=>`<input class="${c}" type="text" data-${a}="${p}" value="${esc(v)}" placeholder="${ph}">`;
 const P={
-ex(){let h=`<h2>Pengeluaran Bersih dari Penyaham</h2><p class="m">Kode: ${SET.sh.map(x=>esc(x.k)+" = "+esc(x.n)).join(" · ")}. Pilih PJ, isi nominal (bisa dijumlah, contoh 150+450+1850), lalu tulis rincian/keterangan. Otomatis masuk ke rekapan penyaham tersebut.</p>`;
- D.exp.forEach((e,i)=>h+=`<div class="card" style="padding:6px 8px"><div class="row cr" style="margin:0"><select class="c1" data-p="exp.${i}.k"><option value="">PJ</option>${opt(e.k??e.pj,x=>esc(x.k))}</select>${tx("exp."+i+".r",e.r,"Nominal","c2")}${tx("exp."+i+".t",e.t,"Rincian / Ket","c3")}<button class="x" data-a="dex" data-i="${i}">✕</button></div><div class="m" style="text-align:right;margin:2px 4px 0;color:var(--ac)" id="ev${i}"></div></div>`);
+ex(){let h=`<h2>Pengeluaran Bersih dari Penyaham</h2><p class="m">Kode: ${SET.sh.map(x=>esc(x.k)+" = "+esc(x.n)).join(" · ")}. Pilih PJ, isi nominal (bisa dijumlah, contoh 150+450+1850), lalu tulis rincian/keterangan, dan pilih mata uang (£ Pound atau Rp Rupiah) di bawahnya. Otomatis masuk ke rekapan penyaham tersebut.</p>`;
+ D.exp.forEach((e,i)=>h+=`<div class="card" style="padding:6px 8px"><div class="row cr" style="margin:0"><select class="c1" data-p="exp.${i}.k"><option value="">PJ</option>${opt(e.k??e.pj,x=>esc(x.k))}</select>${tx("exp."+i+".r",e.r,"Nominal","c2")}${tx("exp."+i+".t",e.t,"Rincian / Ket","c3")}<button class="x" data-a="dex" data-i="${i}">✕</button></div><div class="row" style="margin:4px 4px 0;justify-content:space-between"><select class="cs" data-p="exp.${i}.c" style="flex:0 0 118px;padding:6px 8px;font-size:12px"><option value="e"${e.c!=="r"?" selected":""}>£ Pound</option><option value="r"${e.c==="r"?" selected":""}>Rp Rupiah</option></select><div class="m" style="margin:0;color:var(--ac)" id="ev${i}"></div></div></div>`);
  h+=`<button class="add" data-a="aex">+ Tambah Pengeluaran</button><div class="kv"><span>TOTAL</span><b id="ex_tot"></b></div>
  <h2>Pengeluaran Bulanan (EGP)</h2><div class="card"><p class="m" style="margin-top:0">Terisi otomatis, bisa diubah.</p><div class="kv"><span>Masak Pagi (otomatis)</span><b id="mo_mk"></b></div>`;
  [["igar","Igar"],["infak","Infaq"],["tab","Tabungan"],["makan","Makan"]].forEach(([k,l])=>h+=`<div class="kv"><span>${l}</span>${ni(k,mv(k),"","d")}</div>`);
@@ -422,25 +422,26 @@ sm(){return'<p class="m">Pemasukan harian (EGP dan Rupiah) diambil dari halaman 
 st(){let h=`<h2>Penyaham</h2><div class="card"><div class="row mr m"><span class="q">Kode</span><span>Nama</span><span class="q">Saham %</span><span class="q">Pot. %</span><span class="w" style="width:34px"></span></div>`;
  SET.sh.forEach((x,i)=>h+=`<div class="row mr">${tx("sh."+i+".k",x.k,"","q","s")}${tx("sh."+i+".n",x.n,"","","s")}${ni("sh."+i+".p",x.p,"","q","s")}${ni("sh."+i+".d",x.d,"","q","s")}<button class="x w" data-a="dsh" data-i="${i}">✕</button></div>`);
  return h+`<div class="kv"><span>Total saham</span><b id="shp"></b></div><button class="add" data-a="ash">+ Tambah Penyaham</button></div>
- <p class="m">Potongan % diambil dari bagian awal EGP, lalu dibagi rata ke penyaham yang potongannya 0%. Pengaturan ini berlaku untuk semua bulan.</p><div class="card"><button class="add" data-a="clr" style="color:#ff8a7a;margin:0">Kosongkan data bulan ini</button></div>`}};
-function calc(){const sh=SET.sh,I={},X={};let K=0,KR=0,PH=0;const key=v=>{v=String(v||"").trim().replace(/\.$/,"");const w=v?who(v):0;return w?w.n:(v||null)};
+ <p class="m">Potongan % diambil dari bagian awal EGP dan Rupiah, lalu dibagi rata ke penyaham yang potongannya 0%. Pengaturan ini berlaku untuk semua bulan.</p><div class="card"><button class="add" data-a="clr" style="color:#ff8a7a;margin:0">Kosongkan data bulan ini</button></div>`}};
+function calc(){const sh=SET.sh,I={},X={},IR={},XR={};let K=0,KR=0,PH=0,PHR=0;const key=v=>{v=String(v||"").trim().replace(/\.$/,"");const w=v?who(v):0;return w?w.n:(v||null)};
  const sd=sget(M);
- for(let d=1;d<=ND;d++){const e=sd.e[d];if(!e)continue;[[e.p,e.b],[e.p2,e.b2]].forEach(([p,b])=>{const v=num(b);K+=v;const n=key(p);if(n)I[n]=(I[n]||0)+v});KR+=num(e.r)}
- D.exp.forEach((e,i)=>{const v=ev(e.r),n=key(e.k??e.pj);PH+=v;if(n)X[n]=(X[n]||0)+v;T("ev"+i,v?f(v):"")});T("ex_tot",f(PH));
+ for(let d=1;d<=ND;d++){const e=sd.e[d];if(!e)continue;[[e.p,e.b],[e.p2,e.b2]].forEach(([p,b])=>{const v=num(b);K+=v;const n=key(p);if(n)I[n]=(I[n]||0)+v});const rv=num(e.r);KR+=rv;const rn=key(e.p)||key(e.p2);if(rn&&rv)IR[rn]=(IR[rn]||0)+rv}
+ D.exp.forEach((e,i)=>{const v=ev(e.r),n=key(e.k??e.pj),r=e.c==="r";if(r){PHR+=v;if(n)XR[n]=(XR[n]||0)+v}else{PH+=v;if(n)X[n]=(X[n]||0)+v}T("ev"+i,v?(r?rp(v):f(v)):"")});T("ex_tot",f(PH)+(PHR?" + "+rp(PHR):""));
  const g=+D.gaji||0,hr=D.masak.reduce((s,x)=>s+(+x.h||0),0),mk=hr*g;D.masak.forEach((x,i)=>T("mp"+i,f((+x.h||0)*g)));T("mp_h",hr);T("mp_t",f(mk));
  const mon=mk+["igar","infak","tab","makan"].reduce((s,k)=>s+(+mv(k)||0),0);T("mo_mk",f(mk));T("mo_t",f(mon));
  T("tb_t",f(D.tbg.reduce((s,x)=>s+(+x.j||0),0)));T("shp",sh.reduce((s,x)=>s+(+x.p||0),0)+"%");
  if(!$("sum"))return;
  const ak=K-PH-mon,aw=sh.map(x=>ak*(+x.p||0)/100),pt=sh.map((x,i)=>aw[i]*(+x.d||0)/100),tp=pt.reduce((a,b)=>a+b,0),nr=sh.filter(x=>!+x.d).length,cv=sh.map(x=>+x.d?0:(nr?tp/nr:0)),fin=sh.map((x,i)=>aw[i]-pt[i]+cv[i]);
+ const bR=KR-PHR,aR=sh.map(x=>bR*(+x.p||0)/100),pR=sh.map((x,i)=>aR[i]*(+x.d||0)/100),tR=pR.reduce((a,b)=>a+b,0),cR=sh.map(x=>+x.d?0:(nr?tR/nr:0)),fR=sh.map((x,i)=>aR[i]-pR[i]+cR[i]);
  const kv=(a,b,c="")=>`<div class="kv ${c}"><span>${a}</span><b>${b}</b></div>`;
- let h=`<h2>Ringkasan EGP £</h2><div class="card">${kv("Total kotor",f(K))}${kv("Pengeluaran penyaham",f(PH))}${kv("Pengeluaran bulanan",f(mon))}<div class="kv"><span>BERSIH AKHIR</span><span class="big">${f(ak)}</span></div></div>
- <h2>Ringkasan Rupiah</h2><div class="card"><div class="kv"><span>Total pemasukan Rupiah</span><span class="big">${rp(KR)}</span></div></div><h2>Pembagian Saham &amp; Rekapan Akhir EGP</h2>`;
- const all=[...new Set([...sh.map(x=>x.n),...Object.keys(I),...Object.keys(X)])];let ts=0;
- all.forEach(n=>{const i=sh.findIndex(x=>x.n==n),b=i<0?0:fin[i],v=(I[n]||0)-(X[n]||0)-b;ts+=v;h+=`<div class="card"><div class="kv"><b>${i<0?"":esc(sh[i].k)+" · "}${esc(n)}${i<0?"":" ("+(+sh[i].p||0)+"%)"}</b><span class="big ${v<0?"gr":"rd"}">${v<0?"Terima ":"Setor "}${f(Math.abs(v))}</span></div>${i<0?"":kv("Bagian awal",f(aw[i]))+(+sh[i].d?kv("Potongan "+sh[i].d+"%","-"+f(pt[i])):"")+(cv[i]?kv("Tambahan potongan dibagi rata","+"+f(cv[i])):"")}${kv("Bagian saham",f(b))}${kv("Di tangan",f(I[n]||0))}${kv("Pengeluaran",f(X[n]||0))}</div>`});
- h+=`<p class="m">Setor = di tangan − pengeluaran − bagian saham. Terima berarti penyaham menerima uang. Total setor: ${f(ts)}. Total potongan: ${f(tp)}</p><h2>Pembagian Rupiah</h2>`;
- const aR=sh.map(x=>KR*(+x.p||0)/100),pR=sh.map((x,i)=>aR[i]*(+x.d||0)/100),tR=pR.reduce((a,b)=>a+b,0),cR=sh.map(x=>+x.d?0:(nr?tR/nr:0)),fR=sh.map((x,i)=>aR[i]-pR[i]+cR[i]);
- sh.forEach((x,i)=>h+=`<div class="card"><div class="kv"><b>${esc(x.k)} · ${esc(x.n)} (${+x.p||0}%)</b><span class="big ${fR[i]>0?"gr":""}">${rp(fR[i])}</span></div>${kv("Bagian awal",rp(aR[i]))}${+x.d?kv("Potongan "+x.d+"%","-"+rp(pR[i])):""}${cR[i]?kv("Tambahan potongan dibagi rata","+"+rp(cR[i])):""}</div>`);
- $("sum").innerHTML=h+`<p class="m">Potongan Rupiah mengikuti persen potongan di halaman Penyaham, dibagi rata ke penyaham tanpa potongan. Total potongan: ${rp(tR)}</p>`}
+ const cards=(F,I_,X_,A,P,C,Fn)=>{let o="",ts=0;[...new Set([...sh.map(x=>x.n),...Object.keys(I_),...Object.keys(X_)])].forEach(n=>{const i=sh.findIndex(x=>x.n==n),b=i<0?0:Fn[i],v=(I_[n]||0)-(X_[n]||0)-b;ts+=v;
+  o+=`<div class="card"><div class="kv"><b>${i<0?"":esc(sh[i].k)+" · "}${esc(n)}${i<0?"":" ("+(+sh[i].p||0)+"%)"}</b><span class="big ${v<0?"gr":"rd"}">${v<0?"Terima ":"Setor "}${F(Math.abs(v))}</span></div>${kv("Bersih di tangan",F(I_[n]||0))}${kv("Pengeluaran",F(X_[n]||0))}${i<0?"":kv("Bagian awal",F(A[i]))+(+sh[i].d?kv("Potongan "+sh[i].d+"%","-"+F(P[i])):"")+(C[i]?kv("Bagian potongan","+"+F(C[i])):"")}${kv("Bagian akhir",F(b))}</div>`});return[o,ts]};
+ const [oE,tsE]=cards(f,I,X,aw,pt,cv,fin),[oR,tsR]=cards(rp,IR,XR,aR,pR,cR,fR);
+ const h=`<h2>Ringkasan EGP £</h2><div class="card">${kv("Total kotor",f(K))}${kv("Pengeluaran penyaham",f(PH))}${kv("Pengeluaran bulanan",f(mon))}<div class="kv"><span>BERSIH AKHIR</span><span class="big">${f(ak)}</span></div></div>
+ <h2>Ringkasan Rupiah</h2><div class="card">${kv("Total pemasukan Rupiah",rp(KR))}${PHR?kv("Pengeluaran penyaham",rp(PHR)):""}<div class="kv"><span>BERSIH AKHIR</span><span class="big">${rp(bR)}</span></div></div>
+ <h2>Pembagian Saham EGP</h2>${oE}<p class="m">Setor = bersih di tangan − pengeluaran − bagian akhir. Terima berarti penyaham menerima uang. Total setor: ${f(tsE)}. Total potongan: ${f(tp)}</p>
+ <h2>Pembagian Saham Rupiah</h2>${oR}<p class="m">Rupiah harian dihitung masuk ke Pj1 pada hari itu (jika Pj1 kosong, ke Pj2). Total setor: ${rp(tsR)}. Total potongan: ${rp(tR)}</p>`;
+ $("sum").innerHTML=h}
 
 // ===== navigasi =====
 let pg="in";const last=["in","sl"];
@@ -478,7 +479,7 @@ document.addEventListener("click",e=>{
  const a=b.dataset.a,i=+b.dataset.i;if(!a)return;
  if((a==="dsh"||a==="clr")&&!b.dataset.arm){const o=b.textContent;b.dataset.arm="1";b.classList.add("armed");b.textContent="Ketuk lagi: yakin?";
   setTimeout(()=>{if(b.isConnected){b.dataset.arm="";b.classList.remove("armed");b.textContent=o}},3000);return}
- if(a==="aex")D.exp.push({k:"",r:""});if(a==="dex")D.exp.splice(i,1);
+ if(a==="aex")D.exp.push({k:"",r:"",c:"e"});if(a==="dex")D.exp.splice(i,1);
  if(a==="amk")D.masak.push({n:"",h:0});if(a==="dmk")D.masak.splice(i,1);
  if(a==="atb")D.tbg.push({n:"",j:0});if(a==="dtb")D.tbg.splice(i,1);if(a==="atb"||a==="dtb")D.tl=1;
  if(a==="ash")SET.sh.push({k:"?",n:"Baru",p:0,d:0});if(a==="dsh")SET.sh.splice(i,1);
