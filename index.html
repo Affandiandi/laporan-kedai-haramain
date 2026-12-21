@@ -423,10 +423,10 @@ st(){let h=`<h2>Penyaham</h2><div class="card"><div class="row mr m"><span class
  SET.sh.forEach((x,i)=>h+=`<div class="row mr">${tx("sh."+i+".k",x.k,"","q","s")}${tx("sh."+i+".n",x.n,"","","s")}${ni("sh."+i+".p",x.p,"","q","s")}${ni("sh."+i+".d",x.d,"","q","s")}<button class="x w" data-a="dsh" data-i="${i}">✕</button></div>`);
  return h+`<div class="kv"><span>Total saham</span><b id="shp"></b></div><button class="add" data-a="ash">+ Tambah Penyaham</button></div>
  <p class="m">Potongan % diambil dari bagian awal EGP dan Rupiah, lalu dibagi rata ke penyaham yang potongannya 0%. Pengaturan ini berlaku untuk semua bulan.</p><div class="card"><button class="add" data-a="clr" style="color:#ff8a7a;margin:0">Kosongkan data bulan ini</button></div>`}};
-function calc(){const sh=SET.sh,I={},X={},IR={},XR={};let K=0,KR=0,PH=0,PHR=0;const key=v=>{v=String(v||"").trim().replace(/\.$/,"");const w=v?who(v):0;return w?w.n:(v||null)};
+function calc(){const sh=SET.sh,I={},X={};let K=0,KR=0,PH=0,PHR=0;const key=v=>{v=String(v||"").trim().replace(/\.$/,"");const w=v?who(v):0;return w?w.n:(v||null)};
  const sd=sget(M);
- for(let d=1;d<=ND;d++){const e=sd.e[d];if(!e)continue;[[e.p,e.b],[e.p2,e.b2]].forEach(([p,b])=>{const v=num(b);K+=v;const n=key(p);if(n)I[n]=(I[n]||0)+v});const rv=num(e.r);KR+=rv;const rn=key(e.p)||key(e.p2);if(rn&&rv)IR[rn]=(IR[rn]||0)+rv}
- D.exp.forEach((e,i)=>{const v=ev(e.r),n=key(e.k??e.pj),r=e.c==="r";if(r){PHR+=v;if(n)XR[n]=(XR[n]||0)+v}else{PH+=v;if(n)X[n]=(X[n]||0)+v}T("ev"+i,v?(r?rp(v):f(v)):"")});T("ex_tot",f(PH)+(PHR?" + "+rp(PHR):""));
+ for(let d=1;d<=ND;d++){const e=sd.e[d];if(!e)continue;[[e.p,e.b],[e.p2,e.b2]].forEach(([p,b])=>{const v=num(b);K+=v;const n=key(p);if(n)I[n]=(I[n]||0)+v});KR+=num(e.r)}
+ D.exp.forEach((e,i)=>{const v=ev(e.r),n=key(e.k??e.pj),r=e.c==="r";if(r)PHR+=v;else{PH+=v;if(n)X[n]=(X[n]||0)+v}T("ev"+i,v?(r?rp(v):f(v)):"")});T("ex_tot",f(PH)+(PHR?" + "+rp(PHR):""));
  const g=+D.gaji||0,hr=D.masak.reduce((s,x)=>s+(+x.h||0),0),mk=hr*g;D.masak.forEach((x,i)=>T("mp"+i,f((+x.h||0)*g)));T("mp_h",hr);T("mp_t",f(mk));
  const mon=mk+["igar","infak","tab","makan"].reduce((s,k)=>s+(+mv(k)||0),0);T("mo_mk",f(mk));T("mo_t",f(mon));
  T("tb_t",f(D.tbg.reduce((s,x)=>s+(+x.j||0),0)));T("shp",sh.reduce((s,x)=>s+(+x.p||0),0)+"%");
@@ -436,11 +436,12 @@ function calc(){const sh=SET.sh,I={},X={},IR={},XR={};let K=0,KR=0,PH=0,PHR=0;co
  const kv=(a,b,c="")=>`<div class="kv ${c}"><span>${a}</span><b>${b}</b></div>`;
  const cards=(F,I_,X_,A,P,C,Fn)=>{let o="",ts=0;[...new Set([...sh.map(x=>x.n),...Object.keys(I_),...Object.keys(X_)])].forEach(n=>{const i=sh.findIndex(x=>x.n==n),b=i<0?0:Fn[i],v=(I_[n]||0)-(X_[n]||0)-b;ts+=v;
   o+=`<div class="card"><div class="kv"><b>${i<0?"":esc(sh[i].k)+" · "}${esc(n)}${i<0?"":" ("+(+sh[i].p||0)+"%)"}</b><span class="big ${v<0?"gr":"rd"}">${v<0?"Terima ":"Setor "}${F(Math.abs(v))}</span></div>${kv("Bersih di tangan",F(I_[n]||0))}${kv("Pengeluaran",F(X_[n]||0))}${i<0?"":kv("Bagian awal",F(A[i]))+(+sh[i].d?kv("Potongan "+sh[i].d+"%","-"+F(P[i])):"")+(C[i]?kv("Bagian potongan","+"+F(C[i])):"")}${kv("Bagian akhir",F(b))}</div>`});return[o,ts]};
- const [oE,tsE]=cards(f,I,X,aw,pt,cv,fin),[oR,tsR]=cards(rp,IR,XR,aR,pR,cR,fR);
+ const [oE,tsE]=cards(f,I,X,aw,pt,cv,fin);
+ const oR=sh.map((x,i)=>`<div class="card"><div class="kv"><b>${esc(x.k)} · ${esc(x.n)} (${+x.p||0}%)</b><span class="big ${fR[i]>0?"gr":""}">${rp(fR[i])}</span></div>${kv("Bagian awal",rp(aR[i]))}${+x.d?kv("Potongan "+x.d+"%","-"+rp(pR[i])):""}${cR[i]?kv("Bagian potongan","+"+rp(cR[i])):""}</div>`).join("");
  const h=`<h2>Ringkasan EGP £</h2><div class="card">${kv("Total kotor",f(K))}${kv("Pengeluaran penyaham",f(PH))}${kv("Pengeluaran bulanan",f(mon))}<div class="kv"><span>BERSIH AKHIR</span><span class="big">${f(ak)}</span></div></div>
  <h2>Ringkasan Rupiah</h2><div class="card">${kv("Total pemasukan Rupiah",rp(KR))}${PHR?kv("Pengeluaran penyaham",rp(PHR)):""}<div class="kv"><span>BERSIH AKHIR</span><span class="big">${rp(bR)}</span></div></div>
  <h2>Pembagian Saham EGP</h2>${oE}<p class="m">Setor = bersih di tangan − pengeluaran − bagian akhir. Terima berarti penyaham menerima uang. Total setor: ${f(tsE)}. Total potongan: ${f(tp)}</p>
- <h2>Pembagian Saham Rupiah</h2>${oR}<p class="m">Rupiah harian dihitung masuk ke Pj1 pada hari itu (jika Pj1 kosong, ke Pj2). Total setor: ${rp(tsR)}. Total potongan: ${rp(tR)}</p>`;
+ <h2>Pembagian Saham Rupiah</h2>${oR}<p class="m">Rupiah tidak dipegang siapa pun, hanya dibagi sesuai persen saham. Total potongan: ${rp(tR)}</p>`;
  $("sum").innerHTML=h}
 
 // ===== navigasi =====
