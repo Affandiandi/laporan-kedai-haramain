@@ -117,7 +117,7 @@ pre{white-space:pre-wrap;background:#161618;border:1px solid var(--bd);border-ra
 
 <div id="pg_sl" class="hide">
 <div class="card"><h2>Bersih Harian</h2><div class="sub">Satu baris: Pj1 | Bersih | Pj2 | Bersih | Rp. Bersih dan Pj. terisi otomatis saat laporan harian disimpan, dan dipakai juga untuk Rekap bulanan.</div><div id="sdays"></div><div class="tot emp"><span>Total Kotor</span><b id="sKotor" style="color:var(--ac)">0</b></div><div class="tot"><span>Total Nominal Rp.</span><b id="sRp">0</b></div></div>
-<div class="card"><h2>Pengeluaran</h2><div id="sxl"></div><button class="add" data-a="addx">+ Tambah Pengeluaran</button>
+<div class="card"><h2>Pengeluaran Bersih dari Penyaham</h2><div id="sxl"></div>
 <div class="tot emp"><span>Total Pengeluaran</span><b id="sPeng">0</b></div><div class="tot"><span>Bersih Akhir</span><b id="sAkhir" style="color:var(--ac)">0</b></div></div>
 <div class="card"><h2>Tabungan</h2><div id="stl"></div><button class="add" data-a="addt">+ Tambah Tabungan</button>
 <div class="tot emp"><span>Total Tabungan</span><b id="sTab" style="color:var(--ac)">0</b></div></div>
@@ -333,27 +333,28 @@ function syncSaldo(b){
 }
 function unsync(k){const ym_=k.slice(0,7),d=+k.slice(8);
  if(saldo[ym_]&&saldo[ym_].e[d]&&saldo[ym_].e[d].a){delete saldo[ym_].e[d];SV(KS,saldo)}}
-function paintX(){const s=sget(M);$("sxl").innerHTML=s.x.map((r,i)=>`<div class="row"><input class="xk" data-i="${i}" placeholder="Keterangan" value="${esc(r[0])}"><input class="xj" data-i="${i}" inputmode="numeric" placeholder="Jumlah" value="${esc(r[1])}" style="flex:0 0 78px"><input class="xp" data-i="${i}" placeholder="Pj" value="${esc(r[2])}" style="flex:0 0 52px"><button class="x" data-a="delx" data-i="${i}">✕</button></div>`).join("")}
+function paintE(){$("sxl").innerHTML=exHTML();calc()}
 function paintT(){const s=sget(M);$("stl").innerHTML=s.t.map((r,i)=>`<div class="row"><input class="tn" data-i="${i}" placeholder="Nama" value="${esc(r[0])}" style="flex:0 0 90px"><input class="tj" data-i="${i}" inputmode="numeric" placeholder="Jumlah" value="${esc(r[1])}"><button class="x" data-a="delt" data-i="${i}">✕</button></div>`).join("")}
 const pjSel=(c,d,v)=>{v=v||"";const ks=SET.sh.map(x=>x.k);return `<select class="${c}" data-d="${d}" style="flex:0 0 56px"><option value="">${c==="sp"?"Pj1":"Pj2"}</option>${(v&&!ks.includes(v)?[v]:[]).concat(ks).map(k=>`<option value="${esc(k)}"${k===v?" selected":""}>${esc(k)}</option>`).join("")}</select>`};
 function paintSaldo(){
  const s=sget(M),[y,m]=ym(),n=dim(y,m);
  $("sdays").innerHTML=Array.from({length:n},(_,i)=>{const d=i+1,e=s.e[d]||{};
   return `<div class="dy"><div class="row dr" style="margin:0"><label style="flex:0 0 22px">${d}.</label>${pjSel("sp",d,e.p)}<input class="sb" data-d="${d}" inputmode="numeric" placeholder="Bersih" value="${esc(e.b)}"${e.a?' style="border-color:var(--ok)"':''}>${pjSel("sp2",d,e.p2)}<input class="sb2" data-d="${d}" inputmode="numeric" placeholder="Bersih" value="${esc(e.b2)}"><input class="sr" data-d="${d}" inputmode="numeric" placeholder="Rp." value="${esc(e.r)}"></div></div>`}).join("");
- paintX();paintT();calcSaldo();
+ paintE();paintT();calcSaldo();
 }
 function calcSaldo(){
  const s=sget(M),[y,m]=ym(),n=dim(y,m);
  let kotor=0,rp=0;for(let d=1;d<=n;d++)if(s.e[d]){kotor+=num(s.e[d].b)+num(s.e[d].b2);rp+=num(s.e[d].r)}
- const px=s.x.reduce((a,r)=>a+num(r[1]),0),tb=s.t.reduce((a,r)=>a+num(r[1]),0);
- $("sKotor").textContent=fmt(kotor);$("sRp").textContent="Rp. "+fmt(rp);$("sPeng").textContent=fmt(px);$("sAkhir").textContent=fmt(kotor-px);$("sTab").textContent=fmt(tb);
+ let px=0,pxr=0;D.exp.forEach(e=>{const v=ev(e.r);if(e.c==="r")pxr+=v;else px+=v});const tb=s.t.reduce((a,r)=>a+num(r[1]),0);
+ $("sKotor").textContent=fmt(kotor);$("sRp").textContent="Rp. "+fmt(rp);$("sPeng").textContent=fmt(px)+(pxr?" + Rp. "+fmt(pxr):"");$("sAkhir").textContent=fmt(kotor-px);$("sTab").textContent=fmt(tb);
  const L=["*BISMILLAH*","*SALDO KEDAI HARAMAIN*",`*Bulan ${BL[m]} ${y}*`,"","Tgl.   Pj.      Bersih.",""];
  for(let d=1;d<=n;d++){const e=s.e[d]||{};
   const seg=(p,b)=>p||b?`${p?p.replace(/\.$/,"")+". ":""}${b||""}`.trim():"";
   L.push(`${d}.  ${[seg(e.p,e.b),seg(e.p2,e.b2),e.r?"Rp. "+e.r:""].filter(Boolean).join("  ")}`)}
  L.push("",`*📈Total Kotor : £ ${fmt(kotor)}*`);if(rp>0)L.push(`*📈Total Rp : Rp. ${fmt(rp)}*`);L.push("","",`*📉PENGELUARAN :*`);
- for(let i=0;i<Math.max(6,s.x.length);i++){const r=s.x[i];L.push(r&&(r[0]||r[1])?` ${i+1}. ${r[0]} ${r[1]}${r[2]?` (${r[2]})`:""}`:` ${i+1}. `)}
- L.push("",`*📉TOTAL PENGELUARAN: £ ${fmt(px)}*`,"","",`*📈BERSIH AKHIR : £ ${fmt(kotor-px)}*`,`*📈TABUNGAN      : ${fmt(tb)}*`,"");
+ const ex_=D.exp.filter(e=>(e.t||"").trim()||ev(e.r));
+ for(let i=0;i<Math.max(6,ex_.length);i++){const e=ex_[i];if(!e){L.push(` ${i+1}. `);continue}const v=ev(e.r),w=who(e.k??e.pj),pj=w?w.k:String(e.k||"").trim();L.push(` ${i+1}. ${(e.t||"").trim()} ${e.c==="r"?"Rp. ":""}${fmt(v)}${pj?` (${pj})`:""}`.replace("  "," "))}
+ L.push("",`*📉TOTAL PENGELUARAN: £ ${fmt(px)}*`,...(pxr?[`*📉TOTAL PENGELUARAN Rp : Rp. ${fmt(pxr)}*`]:[]),"","",`*📈BERSIH AKHIR : £ ${fmt(kotor-px)}*`,`*📈TABUNGAN      : ${fmt(tb)}*`,"");
  s.t.forEach(r=>{if(r[0]||r[1])L.push(`- ${String(r[0]).replace(/\.$/,"")}. ${r[1]}`)});
  L.push("","الحمد لله اللهم إنا نسألك علما نافعا ورزقا طيبا واسعا وعملا متقبلا");
  $("sout").value=L.join("\n");SV(KS,saldo);
@@ -364,9 +365,6 @@ $("pg_sl").addEventListener("input",e=>{
   const f=t.className.split(" ")[0],map={sp:"p",sb:"b",sp2:"p2",sb2:"b2",sr:"r"};
   if(f==="sb"||f==="sb2"||f==="sr")t.value=fnum(t.value);
   e0[map[f]]=t.value;if(f==="sp"||f==="sb")e0.a=0}
- else if(t.matches(".xk"))s.x[i][0]=t.value;
- else if(t.matches(".xj")){t.value=fnum(t.value);s.x[i][1]=t.value}
- else if(t.matches(".xp"))s.x[i][2]=t.value;
  else if(t.matches(".tn"))s.t[i][0]=t.value;
  else if(t.matches(".tj")){t.value=fnum(t.value);s.t[i][1]=t.value}
  else return;
@@ -375,9 +373,7 @@ $("pg_sl").addEventListener("input",e=>{
 $("pg_sl").addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b||!b.dataset.a)return;
  const s=sget(M),a=b.dataset.a,i=+b.dataset.i;
- if(a==="addx"){s.x.push(["","",""]);paintX()}
- else if(a==="delx"){s.x.splice(i,1);paintX()}
- else if(a==="addt"){s.t.push(["",""]);paintT()}
+ if(a==="addt"){s.t.push(["",""]);paintT()}
  else if(a==="delt"){s.t.splice(i,1);paintT()}
  calcSaldo();
 });
@@ -407,11 +403,11 @@ const opt=(v,fn)=>SET.sh.map(x=>`<option value="${esc(x.k)}"${who(v)==x?" select
 const selk=(p,v,c="")=>`<select class="${c}" data-p="${p}"><option value="">Pilih</option>${opt(v,x=>esc(x.k)+" — "+esc(x.n))}</select>`;
 const ni=(p,v,ph="",c="",a="p")=>`<input class="${c}" type="number" step="any" inputmode="decimal" data-${a}="${p}" value="${v===0?0:(v||"")}" placeholder="${ph}">`;
 const tx=(p,v,ph="",c="",a="p")=>`<input class="${c}" type="text" data-${a}="${p}" value="${esc(v)}" placeholder="${ph}">`;
-const P={
-ex(){let h=`<h2>Pengeluaran Bersih dari Penyaham</h2><p class="m">Kode: ${SET.sh.map(x=>esc(x.k)+" = "+esc(x.n)).join(" · ")}. Pilih PJ, isi nominal (bisa dijumlah, contoh 150+450+1850), lalu tulis rincian/keterangan, dan pilih mata uang (£ Pound atau Rp Rupiah) di bawahnya. Otomatis masuk ke rekapan penyaham tersebut.</p>`;
+function exHTML(){let h=`<p class="m">Kode: ${SET.sh.map(x=>esc(x.k)+" = "+esc(x.n)).join(" · ")}. Pilih PJ, isi nominal (bisa dijumlah, contoh 150+450+1850), lalu tulis rincian/keterangan, dan pilih mata uang (£ Pound atau Rp Rupiah) di bawahnya. Otomatis masuk ke rekapan penyaham tersebut.</p>`;
  D.exp.forEach((e,i)=>h+=`<div class="card" style="padding:6px 8px"><div class="row cr" style="margin:0"><select class="c1" data-p="exp.${i}.k"><option value="">PJ</option>${opt(e.k??e.pj,x=>esc(x.k))}</select>${tx("exp."+i+".r",e.r,"Nominal","c2")}${tx("exp."+i+".t",e.t,"Rincian / Ket","c3")}<button class="x" data-a="dex" data-i="${i}">✕</button></div><div class="row" style="margin:4px 4px 0;justify-content:space-between"><select class="cs" data-p="exp.${i}.c" style="flex:0 0 118px;padding:6px 8px;font-size:12px"><option value="e"${e.c!=="r"?" selected":""}>£ Pound</option><option value="r"${e.c==="r"?" selected":""}>Rp Rupiah</option></select><div class="m" style="margin:0;color:var(--ac)" id="ev${i}"></div></div></div>`);
- h+=`<button class="add" data-a="aex">+ Tambah Pengeluaran</button><div class="kv"><span>TOTAL</span><b id="ex_tot"></b></div>
- <h2>Pengeluaran Bulanan (EGP)</h2><div class="card"><p class="m" style="margin-top:0">Terisi otomatis, bisa diubah.</p><div class="kv"><span>Masak Pagi (otomatis)</span><b id="mo_mk"></b></div>`;
+ return h+`<button class="add" data-a="aex">+ Tambah Pengeluaran</button>`}
+const P={
+ex(){let h=`<h2>Pengeluaran Bulanan (EGP)</h2><div class="card"><p class="m" style="margin-top:0">Terisi otomatis, bisa diubah.</p><div class="kv"><span>Masak Pagi (otomatis)</span><b id="mo_mk"></b></div>`;
  [["igar","Igar"],["infak","Infaq"],["tab","Tabungan"],["makan","Makan"]].forEach(([k,l])=>h+=`<div class="kv"><span>${l}</span>${ni(k,mv(k),"","d")}</div>`);
  h+=`<div class="kv"><span>TOTAL</span><b id="mo_t"></b></div></div><h2>Rekapan Masak Pagi</h2><div class="card"><div class="kv"><span>Gaji per hari</span>${ni("gaji",D.gaji,"","d")}</div></div>`;
  D.masak.forEach((x,i)=>h+=`<div class="row mr">${tx("masak."+i+".n",x.n,"Nama")}${ni("masak."+i+".h",x.h,"Hari","q")}<b class="nn" id="mp${i}"></b><button class="x w" data-a="dmk" data-i="${i}">✕</button></div>`);
@@ -468,7 +464,7 @@ document.addEventListener("input",e=>{
   if(t.matches(".n,.g,.pj_")){const n=t.value.replace(/\D/g,"");t.value=n?(+n).toLocaleString("id-ID"):""}
   render();return}
  const v=t.type=="number"?(t.value===""?"":(parseFloat(t.value)||0)):t.value;
- if(t.dataset.p){setp(D,t.dataset.p,v);if(t.dataset.p.startsWith("tbg."))syncTab();save();calc()}
+ if(t.dataset.p){setp(D,t.dataset.p,v);if(t.dataset.p.startsWith("tbg."))syncTab();save();calc();if(pg==="sl")calcSaldo()}
  else if(t.dataset.s){setp(SET,t.dataset.s,v);SV(KSET,SET);calc()}
 });
 document.addEventListener("change",e=>{
@@ -476,7 +472,7 @@ document.addEventListener("change",e=>{
  else if(e.target.dataset.s)rr();
 });
 document.addEventListener("click",e=>{
- const b=e.target.closest("button");if(!b||!b.closest("#pgM"))return;
+ const b=e.target.closest("button");if(!b||!b.closest("#pgM")&&!(b.closest("#pg_sl")&&["aex","dex"].includes(b.dataset.a)))return;
  const a=b.dataset.a,i=+b.dataset.i;if(!a)return;
  if((a==="dsh"||a==="clr")&&!b.dataset.arm){const o=b.textContent;b.dataset.arm="1";b.classList.add("armed");b.textContent="Ketuk lagi: yakin?";
   setTimeout(()=>{if(b.isConnected){b.dataset.arm="";b.classList.remove("armed");b.textContent=o}},3000);return}
