@@ -3,7 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Kedai Haramain</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍗</text></svg>">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#1a73e8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Haramain">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <script>try{var t=localStorage.getItem("hk:tema");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}</script>
 <style>
@@ -518,7 +524,8 @@ $("lf").onsubmit=async e=>{e.preventDefault();$("lerr").textContent="";$("lb").d
  catch(err){$("lerr").textContent=/invalid-credential|wrong-password|user-not-found|invalid-email/.test(err.code||"")?"Email atau password salah.":"Gagal masuk: "+(err.code||err.message)}
  $("lb").disabled=false};
 $("out_btn").onclick=async()=>{await signOut(auth);location.reload()};
-function applyTema(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("hk:tema",t)}catch(e){}$("tema_btn").textContent=t==="dark"?"☀️ Cerah":"🌙 Gelap"}
+function applyTema(t){document.documentElement.dataset.theme=t;{const tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content=t==="dark"?"#161618":"#ffffff"}try{localStorage.setItem("hk:tema",t)}catch(e){}$("tema_btn").textContent=t==="dark"?"☀️ Cerah":"🌙 Gelap"}
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 $("tema_btn").onclick=()=>applyTema(document.documentElement.dataset.theme==="dark"?"light":"dark");
 applyTema(document.documentElement.dataset.theme||"light");
 </script>
