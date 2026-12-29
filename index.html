@@ -6,15 +6,15 @@
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#1a73e8">
+<meta name="theme-color" content="#1E433A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Haramain">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <script>try{var t=localStorage.getItem("hk:tema");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}</script>
 <style>
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f5f8fe;--card:#fff;--tx:#1b2430;--mu:#5f6b7c;--ac:#1a73e8;--ok:#1e8e3e;--bd:#dbe4f3;--inp:#f7f9fd;--btn:#e8f0fd;--bar:#fff;--rd:#d93025;--gr:#1e8e3e;--onac:#fff;color-scheme:light}
-:root[data-theme="dark"]{--bg:#161618;--card:#232327;--tx:#f2f2f2;--mu:#a0a0a8;--ac:#F5B82E;--ok:#2e9e5b;--bd:#35353b;--inp:#161618;--btn:#3a3a41;--bar:#1d1d20;--rd:#ff8a7a;--gr:#4ade80;--onac:#161618;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#F7F7F2;--card:#FFFFFF;--tx:#1C2421;--mu:#64706B;--ac:#1E433A;--onac:#FFFFFF;--ok:#1E433A;--bd:#E2DED0;--inp:#EFECE3;--btn:#DCE5DF;--bar:#FFFFFF;--rd:#B5483A;--gr:#2E7D5B;--cta:#F2C94C;--oncta:#1C2421;--sh:rgba(28,36,33,.07);--hbg:#1E433A;--htit:#FFFFFF;--hsub:#C9D6CF;--hx:#E9C46A;--hpd:10px 12px;color-scheme:light}
+:root[data-theme="dark"]{--bg:#161618;--card:#232327;--tx:#f2f2f2;--mu:#a0a0a8;--ac:#F5B82E;--ok:#2e9e5b;--bd:#35353b;--inp:#161618;--btn:#3a3a41;--bar:#1d1d20;--rd:#ff8a7a;--gr:#4ade80;--onac:#161618;--cta:#F5B82E;--oncta:#161618;--sh:transparent;--hbg:transparent;--htit:#F5B82E;--hsub:#a0a0a8;--hx:#F5B82E;--hpd:0;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{overflow-x:hidden}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 Inter,system-ui,sans-serif;padding:12px 12px 100px;max-width:560px;margin-inline:auto}
@@ -25,7 +25,7 @@ h1{font-size:17px;margin:4px 0 2px;color:var(--ac)}
 .tabs button.on{background:var(--ac);color:var(--onac);font-weight:700;border-color:var(--ac)}
 #mode button{font-size:14px;font-weight:600;padding:12px 4px}
 .mn{display:flex;gap:6px;margin-bottom:10px}.mn input{flex:1}.nb{width:44px;background:var(--card);color:var(--ac);border:1px solid var(--bd)}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px rgba(20,60,120,.06)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px var(--sh)}
 h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ac);margin:0 0 8px}
 #pgM h2{margin:16px 0 8px}
 .row{display:flex;gap:6px;align-items:center;margin-bottom:6px}
@@ -47,12 +47,12 @@ button{font:inherit;border:0;border-radius:10px;padding:10px 12px;cursor:pointer
 .big{font-size:17px;font-weight:700}.kv .big{color:var(--ac)}.kv .gr{color:var(--gr)}.kv .rd{color:var(--rd)}
 .m{color:var(--mu);font-size:12px;margin:6px 0}
 textarea{width:100%;height:260px;background:var(--inp);color:var(--tx);border:1px solid var(--bd);border-radius:9px;padding:9px;font:12px/1.4 ui-monospace,monospace;resize:vertical}
-.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bar);border-top:1px solid var(--bd);box-shadow:0 -2px 10px rgba(20,60,120,.08);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;max-width:560px;margin:auto}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bar);border-top:1px solid var(--bd);box-shadow:0 -2px 10px var(--sh);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;max-width:560px;margin:auto}
 .bar button{font-weight:600;padding:14px 8px;font-size:15px}
 .bc{flex:1;background:var(--btn);color:var(--tx)}
 .bs{flex:1;background:var(--ok);color:#fff}
-.cp{flex:1.6;background:var(--ac);color:var(--onac);font-size:16px}
-.armed{background:#c0392b!important;color:#fff!important}
+.cp{flex:1.6;background:var(--cta);color:var(--oncta);font-size:16px}
+.armed{background:var(--rd)!important;color:#fff!important}
 .it{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .it b{font-size:15px}.it small{color:var(--mu)}
 .acts{display:flex;gap:6px;margin-top:8px}
@@ -65,17 +65,19 @@ pre{white-space:pre-wrap;background:var(--inp);border:1px solid var(--bd);border
 .mr>*{flex:1}.mr .w{flex:0 0 auto}.mr .s{flex:0 0 96px}.mr .nn{flex:0 0 74px;text-align:right;color:var(--ac)}.mr .q{flex:0 0 58px}.kv .d{flex:0 0 112px}
 .dr input,.dr select{padding:8px 4px;font-size:13px}.dr .sb,.dr .sb2{flex:1 1 0}.dr .sr{flex:1.2 1 0}
 .cr input,.cr select{padding:9px 5px;font-size:13px}.cr .c1{flex:0 0 54px}.cr .c2{flex:0 0 96px}.cr .c3{flex:1 1 0}
-#login{padding-top:12vh}#login .card{max-width:360px;margin:0 auto}.top{display:flex;justify-content:space-between;align-items:center}.top .x{font-size:13px;color:var(--ac)}
+#login{padding-top:12vh}#login .card{max-width:360px;margin:0 auto}.top{display:flex;justify-content:space-between;align-items:center}.top .x{font-size:13px;color:var(--hx)}
+.hdr{background:var(--hbg);border-radius:14px;padding:var(--hpd);margin-bottom:10px}.hdr h1{color:var(--htit);margin:0}.hdr .sub{color:var(--hsub);margin:2px 0 0}
+.dy.today{border-left:3px solid var(--cta);padding-left:6px}.dy.today label{color:var(--ac);font-weight:700}
 </style>
 </head>
 <body>
 <div id="ld" class="empty">Memuat…</div>
 <div id="login" class="hide"><div class="card"><h1>Kedai Haramain</h1><div class="sub">Masuk untuk membuka laporan</div>
 <form id="lf"><div class="row"><input id="le" type="email" autocomplete="username" placeholder="Email" required></div><div class="row"><input id="lp" type="password" autocomplete="current-password" placeholder="Password" required></div>
-<button class="add" id="lb" style="margin-top:6px">Masuk</button><div id="lerr" class="m" style="color:var(--rd)"></div></form></div></div>
+<button class="cp" id="lb" style="width:100%;margin-top:6px">Masuk</button><div id="lerr" class="m" style="color:var(--rd)"></div></form></div></div>
 <div id="app" class="hide">
-<div class="top"><h1>Kedai Haramain</h1><div><button class="x" id="tema_btn"></button><button class="x" id="out_btn">Keluar</button></div></div>
-<div class="sub"><span id="who"></span> · <span id="stat">Tersinkron ✓</span></div>
+<div class="hdr"><div class="top"><h1>Kedai Haramain</h1><div><button class="x" id="tema_btn"></button><button class="x" id="out_btn">Keluar</button></div></div>
+<div class="sub"><span id="who"></span> · <span id="stat">Tersinkron ✓</span></div></div>
 <div class="tabs" id="mode"><button data-m="0">Harian</button><button data-m="1">Bulanan</button></div>
 <div class="mn hide" id="mn"><button class="nb" id="pv">‹</button><input type="month" id="mon"><button class="nb" id="nx">›</button></div>
 <div class="tabs" id="sub"></div>
@@ -346,8 +348,9 @@ function paintT(){const s=sget(M);$("stl").innerHTML=s.t.map((r,i)=>`<div class=
 const pjSel=(c,d,v)=>{v=v||"";const ks=SET.sh.map(x=>x.k);return `<select class="${c}" data-d="${d}" style="flex:0 0 56px"><option value="">${c==="sp"?"Pj1":"Pj2"}</option>${(v&&!ks.includes(v)?[v]:[]).concat(ks).map(k=>`<option value="${esc(k)}"${k===v?" selected":""}>${esc(k)}</option>`).join("")}</select>`};
 function paintSaldo(){
  const s=sget(M),[y,m]=ym(),n=dim(y,m);
+ const nw=new Date(),td=(y===nw.getFullYear()&&m===nw.getMonth())?nw.getDate():0;
  $("sdays").innerHTML=Array.from({length:n},(_,i)=>{const d=i+1,e=s.e[d]||{};
-  return `<div class="dy"><div class="row dr" style="margin:0"><label style="flex:0 0 22px">${d}.</label>${pjSel("sp",d,e.p)}<input class="sb" data-d="${d}" inputmode="numeric" placeholder="Bersih" value="${esc(e.b)}"${e.a?' style="border-color:var(--ok)"':''}>${pjSel("sp2",d,e.p2)}<input class="sb2" data-d="${d}" inputmode="numeric" placeholder="Bersih" value="${esc(e.b2)}"><input class="sr" data-d="${d}" inputmode="numeric" placeholder="Rp." value="${esc(e.r)}"></div></div>`}).join("");
+  return `<div class="dy${d===td?" today":""}"><div class="row dr" style="margin:0"><label style="flex:0 0 22px">${d}.</label>${pjSel("sp",d,e.p)}<input class="sb" data-d="${d}" inputmode="numeric" placeholder="Bersih" value="${esc(e.b)}"${e.a?' style="border-color:var(--ok)"':''}>${pjSel("sp2",d,e.p2)}<input class="sb2" data-d="${d}" inputmode="numeric" placeholder="Bersih" value="${esc(e.b2)}"><input class="sr" data-d="${d}" inputmode="numeric" placeholder="Rp." value="${esc(e.r)}"></div></div>`}).join("");
  paintE();paintT();calcSaldo();
 }
 function calcSaldo(){
@@ -401,7 +404,7 @@ const seed=()=>{if(!D.exp.length&&!D.s){D.exp=SET.sh.map(x=>({k:x.k,r:""}));D.s=
 function newM(m){const p=LG(KM(pk(m,-1)))||{};return{gaji:p.gaji||230,exp:[],expr:[],tbg:[],masak:(p.masak||["Hamdan","Faruq","Farhan","Andi","Maskun"].map(n=>({n}))).map(x=>({n:x.n,h:0}))}}
 function load(m){M=m;D=LG(KM(m))||newM(m);
  if(!D.tl){const q=LG(KM(pk(m,-1)));if(q&&!D.tbg.length)D.tbg=(q.tbg||[]).map(x=>({n:x.n,j:x.j}));D.tl=1}
- seed();const [y,n]=m.split("-").map(Number);ND=new Date(y,n,0).getDate();$("mon").value=m;SV("kh:cur",m)}
+ seed();const [y,n]=m.split("-").map(Number);ND=new Date(y,n,0).getDate();$("mon").value=m;SV("kh:cur",[m,new Date().toDateString()])}
 const save=()=>SV(KM(M),D);
 function fixD(){if(!D.expr)D.expr=[];const m=D.exp.filter(e=>e.c==="r");if(m.length){D.expr.push(...m.map(e=>({t:e.t||"",r:e.r})));D.exp=D.exp.filter(e=>e.c!=="r")}}
 function syncTab(){const s=sget(M),nm_=r=>String(r[0]).replace(/\.$/,""),names=new Set();
@@ -464,7 +467,7 @@ function show(p){pg=p;const m=MODE[p];last[m]=p;SV("hk:pg",p);
  ["in","sv","sl"].forEach(k=>$("pg_"+k).classList.toggle("hide",p!==k));
  $("pgM").classList.toggle("hide",!P[p]);
  $("bar").classList.toggle("hide",p!=="in");$("bar2").classList.toggle("hide",p!=="sl");
- if(p==="sv")paintList();rr();window.scrollTo(0,0)}
+ if(p==="sv")paintList();rr();window.scrollTo(0,0);if(p==="sl"){const t=document.querySelector("#sdays .today");if(t)t.scrollIntoView({block:"center"})}}
 $("mode").onclick=e=>{const b=e.target.closest("button");if(b)show(last[+b.dataset.m])};
 $("sub").onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.k)};
 const go=m=>{load(m);rr()};
@@ -480,7 +483,7 @@ document.addEventListener("input",e=>{
  else if(t.dataset.s){setp(SET,t.dataset.s,v);SV(KSET,SET);calc()}
 });
 document.addEventListener("change",e=>{
- if(e.target.closest("#pg_in"))render();
+ if(e.target.closest("#pg_in")){if(e.target.id==="bln"||e.target.id==="thn"){const dm=new Date(+$("thn").value,+$("bln").value+1,0).getDate();if(+$("tgl").value>dm)$("tgl").value=dm}render()}
  else if(e.target.dataset.s)rr();
 });
 document.addEventListener("click",e=>{
@@ -499,15 +502,18 @@ document.addEventListener("click",e=>{
 // tombol di atas keyboard
 if(window.visualViewport){const vv=window.visualViewport;const pos=()=>{const v=Math.max(0,window.innerHeight-vv.height-vv.offsetTop)+"px";$("bar").style.bottom=v;$("bar2").style.bottom=v};vv.addEventListener("resize",pos);vv.addEventListener("scroll",pos);pos()}
 
+let bootDay="";
+function setHariIni(){const n=new Date();$("tgl").value=n.getDate();$("bln").value=n.getMonth();$("thn").value=n.getFullYear();bootDay=n.toDateString()}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&booted&&new Date().toDateString()!==bootDay){setHariIni();render()}});
 function bootApp(){
 booted=true;
 if(!Object.keys(SALDO).length){Object.assign(SALDO,SEED);SV(KS,SALDO)}
 SET=LG(KSET)||{sh:[{n:"Hamdan",p:42,d:0},{n:"Farhan",p:28,d:20},{n:"Andi",p:20,d:0},{n:"Maskun",p:10,d:15}]};
 SET.sh.forEach(x=>{if(!x.k)x.k=DK[x.n]||String(x.n||"?").charAt(0).toUpperCase()});SV(KSET,SET);
-load(LG("kh:cur")||now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0"));
+{const sc=LG("kh:cur");load(Array.isArray(sc)&&sc[1]===new Date().toDateString()?sc[0]:now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0"))}
 const draft=LG("hrm_draft");
 if(draft)setState(draft);else{$("tgl").value=now.getDate();$("bln").value=now.getMonth();$("thn").value=now.getFullYear();resetP()}
-render();{const lp=LG("hk:pg");show(MODE[lp]!==undefined?lp:"in")}
+setHariIni();render();{const lp=LG("hk:pg");show(MODE[lp]!==undefined?lp:"in")}
 }
 
 // ===== login =====
@@ -524,7 +530,7 @@ $("lf").onsubmit=async e=>{e.preventDefault();$("lerr").textContent="";$("lb").d
  catch(err){$("lerr").textContent=/invalid-credential|wrong-password|user-not-found|invalid-email/.test(err.code||"")?"Email atau password salah.":"Gagal masuk: "+(err.code||err.message)}
  $("lb").disabled=false};
 $("out_btn").onclick=async()=>{await signOut(auth);location.reload()};
-function applyTema(t){document.documentElement.dataset.theme=t;{const tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content=t==="dark"?"#161618":"#ffffff"}try{localStorage.setItem("hk:tema",t)}catch(e){}$("tema_btn").textContent=t==="dark"?"☀️ Cerah":"🌙 Gelap"}
+function applyTema(t){document.documentElement.dataset.theme=t;{const tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content=t==="dark"?"#161618":"#1E433A"}try{localStorage.setItem("hk:tema",t)}catch(e){}$("tema_btn").textContent=t==="dark"?"☀️ Cerah":"🌙 Gelap"}
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 $("tema_btn").onclick=()=>applyTema(document.documentElement.dataset.theme==="dark"?"light":"dark");
 applyTema(document.documentElement.dataset.theme||"light");
