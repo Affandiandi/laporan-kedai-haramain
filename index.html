@@ -97,7 +97,7 @@ pre{white-space:pre-wrap;background:var(--inp);border:1px solid var(--bd);border
 <div class="tot emp"><span>Total Pengeluaran Umum</span><b id="tUmum" style="color:var(--ac)">0</b></div>
 </div>
 
-<div class="card"><h2>Gaji Karyawan</h2><div id="gaji"></div>
+<div class="card"><div class="top"><h2>Gaji Karyawan</h2><button class="x" id="reset_gaji" type="button" style="font-size:12px">Reset Pokok</button></div><div id="gaji"></div>
 <div class="tot emp"><span>Total Gaji</span><b id="tGaji2" style="color:var(--ac)">0</b></div></div>
 
 <div class="card"><h2>Pengeluaran Harian</h2><div id="peng"></div>
@@ -245,7 +245,7 @@ function getState(){return{f:Object.fromEntries(IDS.map(i=>[i,$(i).value])),l:{.
 function setState(s){if(!s)return;
  IDS.forEach(i=>{if(s.f&&s.f[i]!==undefined)$(i).value=s.f[i]});
  lunas.ayam=!!(s.l&&s.l.ayam);lunas.atoroh=!!(s.l&&s.l.atoroh);paintL();
- (s.g||[]).forEach((r,i)=>["p","o","b","t"].forEach((f,x)=>{if(gi(i,f))gi(i,f).value=r[x]}));
+ (s.g||[]).forEach((r,i)=>{const k=KARY[i];["p","o","b","t"].forEach((f,x)=>{if(gi(i,f)){let v=r[x];if(f==="p"&&k&&(!v||["440","400","380","280","270"].includes(String(v))))v=k[1];gi(i,f).value=v}})});
  $("peng").innerHTML="";(s.p&&s.p.length?s.p:[["",""],["",""],["",""]]).forEach(r=>addP(r[0],r[1]));}
 
 function build(){
@@ -280,6 +280,7 @@ function render(){
  $("out").value=b.text;
  SV("hrm_draft",getState());
 }
+if($("reset_gaji"))$("reset_gaji").onclick=()=>{KARY.forEach((k,i)=>{gi(i,"p").value=k[1];gi(i,"o").value=k[2]});render()};
 
 function armed(btn,label,fn){btn.onclick=()=>{
  if(btn.dataset.arm){clearTimeout(btn._t);btn.dataset.arm="";btn.classList.remove("armed");btn.textContent=btn.dataset.orig;fn();return}
@@ -548,7 +549,7 @@ SET=LG(KSET)||{sh:[{n:"Hamdan",p:42,d:0},{n:"Farhan",p:28,d:20},{n:"Andi",p:20,d
 SET.sh.forEach(x=>{if(!x.k)x.k=DK[x.n]||String(x.n||"?").charAt(0).toUpperCase()});SV(KSET,SET);
 {const sc=LG("kh:cur");load(Array.isArray(sc)&&sc[1]===new Date().toDateString()?sc[0]:now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0"))}
 const draft=LG("hrm_draft");
-if(draft)setState(draft);else{$("tgl").value=now.getDate();$("bln").value=now.getMonth();$("thn").value=now.getFullYear();resetP()}
+if(draft&&Array.isArray(draft.g)&&draft.g.length===KARY.length){setState(draft)}else{_ls.set("hrm_draft",null);setState({f:{tgl:now.getDate(),bln:now.getMonth(),thn:now.getFullYear(),pj:"AF"},g:KARY.map(k=>[k[1],k[2],"",""])})}else{$("tgl").value=now.getDate();$("bln").value=now.getMonth();$("thn").value=now.getFullYear();resetP()}
 setHariIni();render();{const lp=LG("hk:pg");show(MODE[lp]!==undefined?lp:"in")}
 }
 
