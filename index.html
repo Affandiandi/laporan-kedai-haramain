@@ -213,7 +213,7 @@ function _oldSync(){return new Promise((res,rej)=>{let first=true;
 const $=id=>document.getElementById(id);
 const BL=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","Nopember","Desember"];
 const HR=["Ahad","Senin","Selasa","Rabu","Kamis","Jum'at","Sabtu"];
-const KARY=[["Koki",440,20],["Tausil",400,20],["Pelayan",380,20],["Asisten Tawsil",280,20],["Asisten Pramusaji",270,20]];
+const KARY=[["Koki",580,20],["Tausil",550,20],["Pelayan",480,20],["Asisten Tawsil",340,20],["Asisten Pramusaji",330,20]];
 const num=v=>{const s=String(v||"").replace(/\./g,"").replace(",",".");const n=parseFloat(s);return isNaN(n)?0:n};
 const fmt=n=>Math.round(n).toLocaleString("id-ID");
 const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
