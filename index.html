@@ -137,7 +137,7 @@ pre{white-space:pre-wrap;background:var(--inp);border:1px solid var(--bd);border
 
 <div id="pgM" class="hide"></div>
 
-<div class="bar hide" id="bar2"><button class="cp" id="cp2">Salin Saldo</button></div>
+<div class="bar hide" id="bar2"><button class="bs" id="bs2">Simpan</button><button class="cp" id="cp2">Salin Saldo</button></div>
 <div class="bar" id="bar"><button class="bc" id="bc">Bersihkan</button><button class="bs" id="bs">Simpan</button><button class="cp" id="cp">Salin Laporan</button></div>
 
 </div>
@@ -392,6 +392,13 @@ $("pg_sl").addEventListener("click",e=>{
 $("cp2").onclick=async()=>{
  try{await navigator.clipboard.writeText($("sout").value)}catch(e){$("sout").select();document.execCommand("copy")}
  flash($("cp2"),"Tersalin ✓")};
+$("bs2").onclick=()=>{
+ calcSaldo();
+ save();
+ SV(KS,saldo);
+ flush();
+ flash($("bs2"),"Tersimpan ✓");
+};
 
 // ===== keuangan bulanan (EGP & Rupiah, penyaham) =====
 const KSET="kh:set",KM=m=>"kh:m:"+m,DEF={igar:8000,infak:500,tab:1000,makan:500},DK={Hamdan:"H",Farhan:"F",Andi:"AF",Maskun:"M"};
