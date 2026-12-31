@@ -163,19 +163,19 @@ const LASTJ={},PEND=new Map();let wt=null;
 const _ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const setStat=(t,bad)=>{const e=document.getElementById("stat");if(e){e.textContent=t;e.style.color=bad?"var(--rd)":""}};
 const LG=k=>{
- if(k==="hrm_laporan")return Object.values(LAPS);
- if(k==="hrm_saldo")return SALDO;
- if(k==="kh:set")return MEMSET;
- if(k.startsWith("kh:m:"))return MEMM[k.slice(5)]||null;
+ if(k==="hrm_laporan"){const l=Object.values(LAPS);if(l.length)return l;const s=_ls.get(k);if(Array.isArray(s)){s.forEach(x=>LAPS[x.key]=x);return s}return []}
+ if(k==="hrm_saldo"){if(Object.keys(SALDO).length)return SALDO;const s=_ls.get(k);if(s&&typeof s==="object"){Object.assign(SALDO,s)}return SALDO}
+ if(k==="kh:set"){if(MEMSET)return MEMSET;const s=_ls.get(k);if(s)MEMSET=s;return MEMSET}
+ if(k.startsWith("kh:m:")){const m=k.slice(5);if(MEMM[m])return MEMM[m];const s=_ls.get(k);if(s)MEMM[m]=s;return MEMM[m]||null}
  return _ls.get(k)};
 const SV=(k,v)=>{
+ _ls.set(k,v);
  if(k==="hrm_laporan"){const ks=new Set(v.map(x=>x.key));
   Object.keys(LAPS).forEach(x=>{if(!ks.has(x)){delete LAPS[x];queue("lap_"+x,null)}});
   v.forEach(x=>{LAPS[x.key]=x;queue("lap_"+x.key,x)})}
  else if(k==="hrm_saldo")Object.keys(v).forEach(ym=>queue("saldo_"+ym,v[ym]));
  else if(k==="kh:set"){MEMSET=v;queue("set",v)}
- else if(k.startsWith("kh:m:")){const m=k.slice(5);MEMM[m]=v;queue("m_"+m,v)}
- else _ls.set(k,v)};
+ else if(k.startsWith("kh:m:")){const m=k.slice(5);MEMM[m]=v;queue("m_"+m,v)}};
 function queue(id,val){PEND.set(id,val);clearTimeout(wt);wt=setTimeout(flush,500)}
 function flush(){
  const jobs=[];
@@ -525,6 +525,7 @@ function setHariIni(){const n=new Date();$("tgl").value=n.getDate();$("bln").val
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&booted&&new Date().toDateString()!==bootDay){setHariIni();render()}});
 function bootApp(){
 booted=true;LAPS["2026-12-19"]={key:"2026-12-19",label:"Sabtu, 19 Desember 2026",kotor:6500,bersih:1300,text:"*LAPORAN HARIAN KEUANGAN*\n*KEDAI HARAMAIN BULAN DESEMBER*\n\n(Sabtu, 19 Desember 2026)\n\nAyam : 3.200 (LUNAS)\nBersih : 1.300\nKotor   : 6.500\n\nPj. (H)",state:{}};
+{const lsSaldo=_ls.get(KS);if(lsSaldo&&typeof lsSaldo==="object"&&Object.keys(lsSaldo).length)Object.assign(SALDO,lsSaldo)}
 if(!Object.keys(SALDO).length){Object.assign(SALDO,SEED);SV(KS,SALDO)}
 SET=LG(KSET)||{sh:[{n:"Hamdan",p:42,d:0},{n:"Farhan",p:28,d:20},{n:"Andi",p:20,d:0},{n:"Maskun",p:10,d:15}]};
 SET.sh.forEach(x=>{if(!x.k)x.k=DK[x.n]||String(x.n||"?").charAt(0).toUpperCase()});SV(KSET,SET);
