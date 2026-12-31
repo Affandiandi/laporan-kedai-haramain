@@ -213,7 +213,7 @@ function _oldSync(){return new Promise((res,rej)=>{let first=true;
 const $=id=>document.getElementById(id);
 const BL=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","Nopember","Desember"];
 const HR=["Ahad","Senin","Selasa","Rabu","Kamis","Jum'at","Sabtu"];
-const KARY=[["Admin",270,20],["Koki",580,20],["Taushil",550,20],["Pelayan",480,20],["Asisten pramusaji",330,20],["Asisten taushil",340,20]];
+const KARY=[["Koki",440,20],["Tausil",400,20],["Pelayan",380,20],["Asisten Tawsil",280,20],["Asisten Pramusaji",270,20]];
 const num=v=>{const s=String(v||"").replace(/\./g,"").replace(",",".");const n=parseFloat(s);return isNaN(n)?0:n};
 const fmt=n=>Math.round(n).toLocaleString("id-ID");
 const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
@@ -430,8 +430,7 @@ const P={
 ex(){fixD();let h=`<h2>Pengeluaran Rupiah</h2><p class="m">Pemasukan Rupiah terhubung otomatis dengan kolom Rp di halaman Saldo. Pengeluaran Rupiah mengurangi Rupiah sebelum dibagi ke penyaham.</p><div class="card"><div class="kv"><span>Pemasukan Rupiah (dari Saldo)</span><b id="rp_in"></b></div>`;
  D.expr.forEach((e,i)=>h+=`<div class="row cr" style="margin:6px 0 0">${tx("expr."+i+".r",e.r,"Nominal","c2")}${tx("expr."+i+".t",e.t,"Rincian / Ket","c3")}<button class="x" data-a="drx" data-i="${i}">✕</button></div><div class="m" style="text-align:right;margin:2px 4px 0;color:var(--ac)" id="rv${i}"></div>`);
  h+=`<button class="add" data-a="arx">+ Tambah Pengeluaran Rupiah</button><div class="kv"><span>Total pengeluaran Rupiah</span><b id="rp_out"></b></div><div class="kv"><span>SISA RUPIAH</span><span class="big" id="rp_net"></span></div></div>
- <h2>Pengeluaran Bulanan (EGP)</h2><div class="card"><p class="m" style="margin-top:0">Terisi otomatis, bisa diubah.</p><div class="kv"><span>Masak Pagi (otomatis)</span><b id="mo_mk"></b></div>
- <div class="kv"><span>Gaji Masak Pagi (pokok)</span><input class="d" type="number" step="any" inputmode="decimal" data-p="mk_gaji.p" value="${esc(D.mk_gaji?.p ?? 250)}"></div>`;
+ <h2>Pengeluaran Bulanan (EGP)</h2><div class="card"><p class="m" style="margin-top:0">Terisi otomatis, bisa diubah.</p><div class="kv"><span>Masak Pagi (otomatis)</span><b id="mo_mk"></b></div>`;
  [["igar","Igar"],["infak","Infaq"],["tab","Tabungan"],["makan","Makan"]].forEach(([k,l])=>h+=`<div class="kv"><span>${l}</span>${ni(k,mv(k),"","d")}</div>`);
  h+=`<div class="kv"><span>TOTAL</span><b id="mo_t"></b></div></div><h2>Rekapan Masak Pagi</h2><div class="card"><div class="kv"><span>Gaji per hari</span>${ni("gaji",D.gaji,"","d")}</div></div>`;
  D.masak.forEach((x,i)=>h+=`<div class="row mr">${tx("masak."+i+".n",x.n,"Nama")}${ni("masak."+i+".h",x.h,"Hari","q")}<b class="nn" id="mp${i}"></b><button class="x w" data-a="dmk" data-i="${i}">✕</button></div>`);
@@ -450,8 +449,7 @@ function calc(){const sh=SET.sh,I={},X={};let K=0,KR=0,PH=0,PHR=0;const key=v=>{
  for(let d=1;d<=ND;d++){const e=sd.e[d];if(!e)continue;[[e.p,e.b],[e.p2,e.b2]].forEach(([p,b])=>{const v=num(b);K+=v;const n=key(p);if(n)I[n]=(I[n]||0)+v});KR+=num(e.r)}
  fixD();D.exp.forEach((e,i)=>{const v=ev(e.r),n=key(e.k??e.pj);PH+=v;if(n)X[n]=(X[n]||0)+v;T("ev"+i,v?f(v):"")});D.expr.forEach((e,i)=>{const v=ev(e.r);PHR+=v;T("rv"+i,v?rp(v):"")});T("rp_in",rp(KR));T("rp_out",rp(PHR));T("rp_net",rp(KR-PHR));
  const g=+D.gaji||0,hr=D.masak.reduce((s,x)=>s+(+x.h||0),0),mk=hr*g;D.masak.forEach((x,i)=>T("mp"+i,f((+x.h||0)*g)));T("mp_h",hr);T("mp_t",f(mk));
- const mg=D.mk_gaji||{};const mkGaji=+((mg.p??250)||0);
- const mon=mk+mkGaji+["igar","infak","tab","makan"].reduce((s,k)=>s+(+mv(k)||0),0);T("mo_mk",f(mk));T("mo_t",f(mon));
+ const mon=mk+["igar","infak","tab","makan"].reduce((s,k)=>s+(+mv(k)||0),0);T("mo_mk",f(mk));T("mo_t",f(mon));
  T("tb_t",f(D.tbg.reduce((s,x)=>s+(+x.j||0),0)));T("shp",sh.reduce((s,x)=>s+(+x.p||0),0)+"%");
  if(!$("sum"))return;
  const ak=K-PH-mon,aw=sh.map(x=>ak*(+x.p||0)/100);
@@ -508,7 +506,7 @@ document.addEventListener("input",e=>{
   if(t.matches(".n,.g,.pj_")){const n=t.value.replace(/\D/g,"");t.value=n?(+n).toLocaleString("id-ID"):""}
   render();return}
  const v=t.type=="number"?(t.value===""?"":(parseFloat(t.value)||0)):t.value;
- if(t.dataset.p){setp(D,t.dataset.p,v);if(t.dataset.p.startsWith("tbg."))syncTab();save();calc();if(pg==="sl"||t.dataset.p.startsWith("mk_gaji."))calcSaldo()}
+ if(t.dataset.p){setp(D,t.dataset.p,v);if(t.dataset.p.startsWith("tbg."))syncTab();save();calc();if(pg==="sl")calcSaldo()}
  else if(t.dataset.s){setp(SET,t.dataset.s,v);SV(KSET,SET);calc()}
 });
 document.addEventListener("change",e=>{
