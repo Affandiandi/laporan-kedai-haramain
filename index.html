@@ -400,8 +400,8 @@ $("pg_sl").addEventListener("input",e=>{
   const f=t.className.split(" ")[0],map={sp:"p",sb:"b",sp2:"p2",sb2:"b2",sr:"r"};
   if(f==="sb"||f==="sb2"||f==="sr")t.value=fnum(t.value);
   e0[map[f]]=t.value;if(f==="sp"||f==="sb")e0.a=0}
- else if(t.matches(".tn"))s.t[i][0]=t.value;
- else if(t.matches(".tj")){t.value=fnum(t.value);s.t[i][1]=t.value}
+ else if(t.matches(".tn")){s.t[i][0]=t.value;s.t[i][2]=0}
+ else if(t.matches(".tj")){t.value=fnum(t.value);s.t[i][1]=t.value;s.t[i][2]=0}
  else return;
  calcSaldo();
 });
@@ -433,14 +433,17 @@ const who=v=>v?SET.sh.find(x=>x.k==v||x.n==v):null,mv=k=>D[k]??DEF[k];
 const seed=()=>{if(!D.exp.length&&!D.s){D.exp=SET.sh.map(x=>({k:x.k,r:""}));D.s=1}};
 function newM(m){const p=LG(KM(pk(m,-1)))||{};return{gaji:p.gaji||230,exp:[],expr:[],tbg:[],masak:(p.masak||["Hamdan","Faruq","Farhan","Andi","Maskun"].map(n=>({n}))).map(x=>({n:x.n,h:0}))}}
 function load(m){M=m;D=LG(KM(m))||newM(m);
- if(!D.tl){const q=LG(KM(pk(m,-1)));if(q&&!D.tbg.length)D.tbg=(q.tbg||[]).map(x=>({n:x.n,j:x.j}));D.tl=1}
- seed();const [y,n]=m.split("-").map(Number);ND=new Date(y,n,0).getDate();$("mon").value=m;SV("kh:cur",[m,new Date().toDateString()])}
+ seed();const [y,n]=m.split("-").map(Number);ND=new Date(y,n,0).getDate();$("mon").value=m;SV("kh:cur",[m,new Date().toDateString()]);tbgSync();syncTab(true)}
 const save=()=>SV(KM(M),D);
 function fixD(){if(!D.expr)D.expr=[];const m=D.exp.filter(e=>e.c==="r");if(m.length){D.expr.push(...m.map(e=>({t:e.t||"",r:e.r})));D.exp=D.exp.filter(e=>e.c!=="r")}}
-function syncTab(){const s=sget(M),nm_=r=>String(r[0]).replace(/\.$/,""),names=new Set();
+const potOf=x=>(D.pot&&x.k in D.pot)?(+D.pot[x.k]||0):(+x.d||0);
+function srcTbg(m){for(const k of Object.keys(MEMM).filter(k=>k<m).sort().reverse()){const o=MEMM[k];if(o&&o.tbg&&(o.tm||(o.tm===undefined&&o.tbg.length)))return o.tbg}return[]}
+function tbgSync(){if(D.tm||(D.tm===undefined&&D.tbg.length))return;D.tm=0;D.tbg=srcTbg(M).map(x=>({n:x.n,j:x.j}))}
+function syncTab(soft){const s=sget(M),nm_=r=>String(r[0]).replace(/\.$/,""),names=new Set(),before=JSON.stringify(s.t);
  D.tbg.forEach(x=>{const w=who(x.n),nm=w?w.k:String(x.n||"").trim();if(!nm)return;names.add(nm);const amt=x.j?fnum(Math.round(+x.j)):"",r=s.t.find(z=>nm_(z)==nm);
-  if(r){if(x.j)r[1]=amt;r[2]=1}else s.t.push([nm,amt,1])});
- s.t=s.t.filter(r=>!r[2]||names.has(nm_(r)));SV(KS,saldo)}
+  if(r){if(!soft||r[2]===1){if(x.j)r[1]=amt;r[2]=1}}else s.t.push([nm,amt,1])});
+ s.t=s.t.filter(r=>!r[2]||names.has(nm_(r)));
+ if(JSON.stringify(s.t)!==before)SV(KS,saldo)}
 const opt=(v,fn)=>SET.sh.map(x=>`<option value="${esc(x.k)}"${who(v)==x?" selected":""}>${fn(x)}</option>`).join("");
 const selk=(p,v,c="")=>`<select class="${c}" data-p="${p}"><option value="">Pilih</option>${opt(v,x=>esc(x.k)+" — "+esc(x.n))}</select>`;
 const ni=(p,v,ph="",c="",a="p")=>`<input class="${c}" type="number" step="any" inputmode="decimal" data-${a}="${p}" value="${v===0?0:(v||"")}" placeholder="${ph}">`;
@@ -456,17 +459,23 @@ ex(){fixD();let h=`<h2>Pengeluaran Rupiah</h2><p class="m">Pemasukan Rupiah terh
  [["igar","Igar"],["infak","Infaq"],["tab","Tabungan"],["makan","Makan"]].forEach(([k,l])=>h+=`<div class="kv"><span>${l}</span>${ni(k,mv(k),"","d")}</div>`);
  h+=`<div class="kv"><span>TOTAL</span><b id="mo_t"></b></div></div><h2>Rekapan Masak Pagi</h2><div class="card"><div class="kv"><span>Gaji per hari</span>${ni("gaji",D.gaji,"","d")}</div></div>`;
  D.masak.forEach((x,i)=>h+=`<div class="row mr">${tx("masak."+i+".n",x.n,"Nama")}${ni("masak."+i+".h",x.h,"Hari","q")}<b class="nn" id="mp${i}"></b><button class="x w" data-a="dmk" data-i="${i}">✕</button></div>`);
- h+=`<div class="kv"><span>TOTAL <span id="mp_h"></span> hari</span><b id="mp_t"></b></div><button class="add" data-a="amk">+ Tambah Nama</button><h2>Tabungan Kedai Haramain</h2><p class="m">Daftar ini otomatis terbawa setiap bulan. Berubah hanya jika ditambah atau dihapus.</p>`;
+ h+=`<div class="kv"><span>TOTAL <span id="mp_h"></span> hari</span><b id="mp_t"></b></div><button class="add" data-a="amk">+ Tambah Nama</button><h2>Tabungan Kedai Haramain</h2><p class="m">Daftar dan jumlahnya otomatis terbawa ke bulan-bulan berikutnya. Berubah hanya jika Anda ubah sendiri, dan berlaku mulai bulan itu dan seterusnya.</p>`;
  D.tbg.forEach((x,i)=>h+=`<div class="row mr">${selk("tbg."+i+".n",x.n)}${ni("tbg."+i+".j",x.j,"EGP £")}<button class="x w" data-a="dtb" data-i="${i}">✕</button></div>`);
  return h+`<div class="kv"><span>TOTAL</span><b id="tb_t"></b></div><button class="add" data-a="atb">+ Tambah Tabungan</button>`},
 sm(){return'<p class="m">Pemasukan harian (EGP dan Rupiah) diambil dari halaman Saldo.</p><div id="sum"></div>'},
-st(){let h=`<h2>Penyaham</h2><div class="card"><div class="row mr m"><span class="q">Kode</span><span>Nama</span><span class="q">Saham %</span><span class="q">Pot. %</span><span class="w" style="width:34px"></span></div>`;
- SET.sh.forEach((x,i)=>h+=`<div class="row mr">${tx("sh."+i+".k",x.k,"","q","s")}${tx("sh."+i+".n",x.n,"","","s")}${ni("sh."+i+".p",x.p,"","q","s")}${ni("sh."+i+".d",x.d,"","q","s")}<button class="x w" data-a="dsh" data-i="${i}">✕</button></div>`);
- return h+`<div class="kv"><span>Total saham</span><b id="shp"></b></div><button class="add" data-a="ash">+ Tambah Penyaham</button></div>
- <p class="m">Potongan % diambil dari bagian awal EGP dan Rupiah, lalu dibagi rata ke penyaham yang potongannya 0%. Pengaturan ini berlaku untuk semua bulan.</p><div class="card"><button class="add" data-a="clr" style="color:var(--rd);margin:0">Kosongkan data bulan ini</button></div>`}};
+st(){const [yy,mo]=M.split("-"),bn=BL[+mo-1]+" "+yy;
+ let h=`<h2>Penyaham</h2><div class="card"><div class="row mr m"><span class="q">Kode</span><span>Nama</span><span class="q">Saham %</span><span class="w" style="width:34px"></span></div>`;
+ SET.sh.forEach((x,i)=>h+=`<div class="row mr">${tx("sh."+i+".k",x.k,"","q","s")}${tx("sh."+i+".n",x.n,"","","s")}${ni("sh."+i+".p",x.p,"","q","s")}<button class="x w" data-a="dsh" data-i="${i}">✕</button></div>`);
+ h+=`<div class="kv"><span>Total saham</span><b id="shp"></b></div><button class="add" data-a="ash">+ Tambah Penyaham</button></div>
+ <h2>Potongan ${bn}</h2><p class="m">Khusus bulan ${bn} saja, bulan lain tidak ikut berubah. Potongan % diambil dari bagian awal EGP dan Rupiah, lalu dibagi rata ke penyaham yang potongannya 0%.</p><div class="card">`;
+ SET.sh.forEach(x=>h+=`<div class="kv"><span>${esc(x.k)} · ${esc(x.n)}${D.pot&&x.k in D.pot?" <small>(diatur)</small>":""}</span>${ni(esc(x.k),potOf(x),"","d","pot")}</div>`);
+ h+=(D.pot&&Object.keys(D.pot).length?`<button class="add" data-a="rpot">Kembalikan ke potongan standar</button>`:"")+`</div>
+ <h2>Potongan Standar</h2><p class="m">Dipakai bulan yang belum diatur khusus, termasuk bulan-bulan berikutnya. Bulan yang sudah lewat tidak ikut berubah.</p><div class="card">`;
+ SET.sh.forEach((x,i)=>h+=`<div class="kv"><span>${esc(x.k)} · ${esc(x.n)}</span>${ni("sh."+i+".d",x.d,"","d","s")}</div>`);
+ return h+`</div><div class="card"><button class="add" data-a="clr" style="color:var(--rd);margin:0">Kosongkan data bulan ini</button></div>`}};
 let REKAP="";
 async function salinRekap(b){try{await navigator.clipboard.writeText(REKAP)}catch(e){const t=document.createElement("textarea");t.value=REKAP;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove()}const o=b.textContent;b.textContent="Tersalin ✓";setTimeout(()=>{if(b.isConnected)b.textContent=o},1500)}
-function calc(){const sh=SET.sh,I={},X={};let K=0,KR=0,PH=0,PHR=0;const key=v=>{v=String(v||"").trim().replace(/\.$/,"");const w=v?who(v):0;return w?w.n:(v||null)};
+function calc(){const sh=SET.sh.map(x=>({...x,d:potOf(x)})),I={},X={};let K=0,KR=0,PH=0,PHR=0;const key=v=>{v=String(v||"").trim().replace(/\.$/,"");const w=v?who(v):0;return w?w.n:(v||null)};
  const sd=sget(M);
  for(let d=1;d<=ND;d++){const e=sd.e[d];if(!e)continue;[[e.p,e.b],[e.p2,e.b2]].forEach(([p,b])=>{const v=num(b);K+=v;const n=key(p);if(n)I[n]=(I[n]||0)+v});KR+=num(e.r)}
  fixD();D.exp.forEach((e,i)=>{const v=ev(e.r),n=key(e.k??e.pj);PH+=v;if(n)X[n]=(X[n]||0)+v;T("ev"+i,v?f(v):"")});D.expr.forEach((e,i)=>{const v=ev(e.r);PHR+=v;T("rv"+i,v?rp(v):"")});T("rp_in",rp(KR));T("rp_out",rp(PHR));T("rp_net",rp(KR-PHR));
@@ -498,7 +507,7 @@ function calc(){const sh=SET.sh,I={},X={};let K=0,KR=0,PH=0,PHR=0;const key=v=>{
 let pg="in";const last=["in","sl"];
 const MODE={in:0,sv:0,sl:1,ex:1,sm:1,st:1};
 const SUB=[[["in","Input"],["sv","Tersimpan"]],[["sl","Saldo"],["ex","Pengeluaran"],["sm","Rekap"],["st","Penyaham"]]];
-function rr(){if(pg==="sl")paintSaldo();else if(P[pg]){$("pgM").innerHTML=P[pg]();calc()}}
+function rr(){tbgSync();syncTab(true);if(pg==="sl")paintSaldo();else if(P[pg]){$("pgM").innerHTML=P[pg]();calc()}}
 function show(p){pg=p;const m=MODE[p];last[m]=p;SV("hk:pg",p);
  $("mode").querySelectorAll("button").forEach((b,i)=>b.classList.toggle("on",i===m));
  $("sub").innerHTML=SUB[m].map(([k,l])=>`<button data-k="${k}" class="${k===p?"on":""}">${k==="sv"?`Tersimpan (${getSaved().length})`:l}</button>`).join("");
@@ -518,7 +527,8 @@ document.addEventListener("input",e=>{
   if(t.matches(".n,.g,.pj_")){const n=t.value.replace(/\D/g,"");t.value=n?(+n).toLocaleString("id-ID"):""}
   render();return}
  const v=t.type=="number"?(t.value===""?"":(parseFloat(t.value)||0)):t.value;
- if(t.dataset.p){setp(D,t.dataset.p,v);if(t.dataset.p.startsWith("tbg."))syncTab();save();calc();if(pg==="sl")calcSaldo()}
+ if(t.dataset.pot!==undefined){D.pot=D.pot||{};D.pot[t.dataset.pot]=v===""?0:v;save();calc();return}
+ if(t.dataset.p){setp(D,t.dataset.p,v);if(t.dataset.p.startsWith("tbg.")){D.tm=1;syncTab()}save();calc();if(pg==="sl")calcSaldo()}
  else if(t.dataset.s){setp(SET,t.dataset.s,v);SV(KSET,SET);calc()}
 });
 document.addEventListener("change",e=>{
@@ -533,8 +543,9 @@ document.addEventListener("click",e=>{
   setTimeout(()=>{if(b.isConnected){b.dataset.arm="";b.classList.remove("armed");b.textContent=o}},3000);return}
  if(a==="arx")D.expr.push({t:"",r:""});if(a==="drx")D.expr.splice(i,1);if(a==="aex")D.exp.push({k:"",r:""});if(a==="dex")D.exp.splice(i,1);
  if(a==="amk")D.masak.push({n:"",h:0});if(a==="dmk")D.masak.splice(i,1);
- if(a==="atb")D.tbg.push({n:"",j:0});if(a==="dtb")D.tbg.splice(i,1);if(a==="atb"||a==="dtb")D.tl=1;
+ if(a==="atb")D.tbg.push({n:"",j:0});if(a==="dtb")D.tbg.splice(i,1);if(a==="atb"||a==="dtb")D.tm=1;
  if(a==="ash")SET.sh.push({k:"?",n:"Baru",p:0,d:0});if(a==="dsh")SET.sh.splice(i,1);
+ if(a==="rpot")D.pot={};
  if(a==="clr"){D=newM(M);seed()}
  if(a==="atb"||a==="dtb")syncTab();
  save();SV(KSET,SET);rr()});
@@ -550,6 +561,7 @@ booted=true;restoreDirty();
 if(!Object.keys(SALDO).length){Object.assign(SALDO,SEED);SV(KS,SALDO)}
 SET=LG(KSET)||{sh:[{n:"Hamdan",p:42,d:0},{n:"Farhan",p:28,d:20},{n:"Andi",p:20,d:0},{n:"Maskun",p:10,d:15}]};
 SET.sh.forEach(x=>{if(!x.k)x.k=DK[x.n]||String(x.n||"?").charAt(0).toUpperCase()});SV(KSET,SET);
+{const nm=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");Object.keys(MEMM).forEach(m=>{const o=MEMM[m];if(m<nm&&o&&!o.pot){o.pot=Object.fromEntries(SET.sh.map(x=>[x.k,+x.d||0]));SV(KM(m),o)}})}
 {const sc=LG("kh:cur");load(Array.isArray(sc)&&sc[1]===new Date().toDateString()?sc[0]:now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0"))}
 const draft=LG("hrm_draft");
 if(draft)setState(draft);else{$("tgl").value=now.getDate();$("bln").value=now.getMonth();$("thn").value=now.getFullYear();resetP()}
