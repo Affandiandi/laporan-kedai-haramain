@@ -436,7 +436,8 @@ function load(m){M=m;D=LG(KM(m))||newM(m);
  seed();const [y,n]=m.split("-").map(Number);ND=new Date(y,n,0).getDate();$("mon").value=m;SV("kh:cur",[m,new Date().toDateString()]);tbgSync();syncTab(true);carryT()}
 const save=()=>SV(KM(M),D);
 function fixD(){if(!D.expr)D.expr=[];const m=D.exp.filter(e=>e.c==="r");if(m.length){D.expr.push(...m.map(e=>({t:e.t||"",r:e.r})));D.exp=D.exp.filter(e=>e.c!=="r")}}
-const potOf=x=>(D.pot&&x.k in D.pot)?(+D.pot[x.k]||0):(+x.d||0);
+const potAt=(x,m)=>{const o=MEMM[m];if(o&&o.pot&&x.k in o.pot)return +o.pot[x.k]||0;for(const k of Object.keys(MEMM).filter(k=>k<m).sort().reverse()){const q=MEMM[k];if(q&&q.pot&&x.k in q.pot)return +q.pot[x.k]||0}return +x.d||0};
+const potOf=x=>(D.pot&&x.k in D.pot)?(+D.pot[x.k]||0):potAt(x,M);
 function srcTbg(m){for(const k of Object.keys(MEMM).filter(k=>k<m).sort().reverse()){const o=MEMM[k];if(o&&o.tbg&&(o.tm||(o.tm===undefined&&o.tbg.length)))return o.tbg}return[]}
 function prevT(m){for(const k of Object.keys(saldo).filter(k=>k<m).sort().reverse()){const t=saldo[k]&&saldo[k].t;if(t&&t.some(r=>r[0]||r[1]))return t}return null}
 function tbgSync(){if(D.tm||(D.tm===undefined&&D.tbg.length))return;D.tm=0;let src=srcTbg(M);
@@ -475,11 +476,9 @@ st(){const [yy,mo]=M.split("-"),bn=BL[+mo-1]+" "+yy;
  let h=`<h2>Penyaham</h2><div class="card"><div class="row mr m"><span class="q">Kode</span><span>Nama</span><span class="q">Saham %</span><span class="w" style="width:34px"></span></div>`;
  SET.sh.forEach((x,i)=>h+=`<div class="row mr">${tx("sh."+i+".k",x.k,"","q","s")}${tx("sh."+i+".n",x.n,"","","s")}${ni("sh."+i+".p",x.p,"","q","s")}<button class="x w" data-a="dsh" data-i="${i}">✕</button></div>`);
  h+=`<div class="kv"><span>Total saham</span><b id="shp"></b></div><button class="add" data-a="ash">+ Tambah Penyaham</button></div>
- <h2>Potongan ${bn}</h2><p class="m">Khusus bulan ${bn} saja, bulan lain tidak ikut berubah. Potongan % diambil dari bagian awal EGP dan Rupiah, lalu dibagi rata ke penyaham yang potongannya 0%.</p><div class="card">`;
+ <h2>Potongan ${bn}</h2><p class="m">Berlaku untuk bulan ${bn}. Bulan-bulan berikutnya mengikuti nilai terbaru ini sampai Anda mengubahnya lagi, sedangkan bulan yang sudah lewat tidak ikut berubah. Potongan % diambil dari bagian awal EGP dan Rupiah, lalu dibagi rata ke penyaham yang potongannya 0%.</p><div class="card">`;
  SET.sh.forEach(x=>h+=`<div class="kv"><span>${esc(x.k)} · ${esc(x.n)}${D.pot&&x.k in D.pot?" <small>(diatur)</small>":""}</span>${ni(esc(x.k),potOf(x),"","d","pot")}</div>`);
- h+=(D.pot&&Object.keys(D.pot).length?`<button class="add" data-a="rpot">Kembalikan ke potongan standar</button>`:"")+`</div>
- <h2>Potongan Standar</h2><p class="m">Dipakai bulan yang belum diatur khusus, termasuk bulan-bulan berikutnya. Bulan yang sudah lewat tidak ikut berubah.</p><div class="card">`;
- SET.sh.forEach((x,i)=>h+=`<div class="kv"><span>${esc(x.k)} · ${esc(x.n)}</span>${ni("sh."+i+".d",x.d,"","d","s")}</div>`);
+ h+=(D.pot&&Object.keys(D.pot).length?`<button class="add" data-a="rpot">Ikuti bulan sebelumnya</button>`:"")+`</div>`;
  return h+`</div><div class="card"><button class="add" data-a="clr" style="color:var(--rd);margin:0">Kosongkan data bulan ini</button></div>`}};
 let REKAP="";
 async function salinRekap(b){try{await navigator.clipboard.writeText(REKAP)}catch(e){const t=document.createElement("textarea");t.value=REKAP;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove()}const o=b.textContent;b.textContent="Tersalin ✓";setTimeout(()=>{if(b.isConnected)b.textContent=o},1500)}
@@ -569,7 +568,7 @@ booted=true;restoreDirty();
 if(!Object.keys(SALDO).length){Object.assign(SALDO,SEED);SV(KS,SALDO)}
 SET=LG(KSET)||{sh:[{n:"Hamdan",p:42,d:0},{n:"Farhan",p:28,d:20},{n:"Andi",p:20,d:0},{n:"Maskun",p:10,d:15}]};
 SET.sh.forEach(x=>{if(!x.k)x.k=DK[x.n]||String(x.n||"?").charAt(0).toUpperCase()});SV(KSET,SET);
-{const nm=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");Object.keys(MEMM).forEach(m=>{const o=MEMM[m];if(m<nm&&o&&!o.pot){o.pot=Object.fromEntries(SET.sh.map(x=>[x.k,+x.d||0]));SV(KM(m),o)}})}
+{const nm=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");Object.keys(MEMM).sort().forEach(m=>{const o=MEMM[m];if(m<nm&&o&&!o.pot){o.pot=Object.fromEntries(SET.sh.map(x=>[x.k,potAt(x,m)]));SV(KM(m),o)}})}
 {const sc=LG("kh:cur");load(Array.isArray(sc)&&sc[1]===new Date().toDateString()?sc[0]:now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0"))}
 const draft=LG("hrm_draft");
 if(draft)setState(draft);else{$("tgl").value=now.getDate();$("bln").value=now.getMonth();$("thn").value=now.getFullYear();resetP()}
