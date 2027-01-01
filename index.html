@@ -409,7 +409,7 @@ $("pg_sl").addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b||!b.dataset.a)return;
  const s=sget(M),a=b.dataset.a,i=+b.dataset.i;
  if(a==="addt"){s.t.push(["",""]);paintT()}
- else if(a==="delt"){s.t.splice(i,1);paintT()}
+ else if(a==="delt"){const r=s.t[i];if(r&&(r[2]===1||r[2]===2))(s.td=s.td||[]).push(String(r[0]).replace(/\.$/,""));s.t.splice(i,1);paintT()}
  calcSaldo();
 });
 $("cp2").onclick=async()=>{
@@ -433,15 +433,23 @@ const who=v=>v?SET.sh.find(x=>x.k==v||x.n==v):null,mv=k=>D[k]??DEF[k];
 const seed=()=>{if(!D.exp.length&&!D.s){D.exp=SET.sh.map(x=>({k:x.k,r:""}));D.s=1}};
 function newM(m){const p=LG(KM(pk(m,-1)))||{};return{gaji:p.gaji||230,exp:[],expr:[],tbg:[],masak:(p.masak||["Hamdan","Faruq","Farhan","Andi","Maskun"].map(n=>({n}))).map(x=>({n:x.n,h:0}))}}
 function load(m){M=m;D=LG(KM(m))||newM(m);
- seed();const [y,n]=m.split("-").map(Number);ND=new Date(y,n,0).getDate();$("mon").value=m;SV("kh:cur",[m,new Date().toDateString()]);tbgSync();syncTab(true)}
+ seed();const [y,n]=m.split("-").map(Number);ND=new Date(y,n,0).getDate();$("mon").value=m;SV("kh:cur",[m,new Date().toDateString()]);tbgSync();syncTab(true);carryT()}
 const save=()=>SV(KM(M),D);
 function fixD(){if(!D.expr)D.expr=[];const m=D.exp.filter(e=>e.c==="r");if(m.length){D.expr.push(...m.map(e=>({t:e.t||"",r:e.r})));D.exp=D.exp.filter(e=>e.c!=="r")}}
 const potOf=x=>(D.pot&&x.k in D.pot)?(+D.pot[x.k]||0):(+x.d||0);
 function srcTbg(m){for(const k of Object.keys(MEMM).filter(k=>k<m).sort().reverse()){const o=MEMM[k];if(o&&o.tbg&&(o.tm||(o.tm===undefined&&o.tbg.length)))return o.tbg}return[]}
-function tbgSync(){if(D.tm||(D.tm===undefined&&D.tbg.length))return;D.tm=0;D.tbg=srcTbg(M).map(x=>({n:x.n,j:x.j}))}
+function prevT(m){for(const k of Object.keys(saldo).filter(k=>k<m).sort().reverse()){const t=saldo[k]&&saldo[k].t;if(t&&t.some(r=>r[0]||r[1]))return t}return null}
+function tbgSync(){if(D.tm||(D.tm===undefined&&D.tbg.length))return;D.tm=0;let src=srcTbg(M);
+ if(!src.length){const t=prevT(M);if(t)src=t.filter(r=>r[0]||r[1]).map(r=>({n:String(r[0]).replace(/\.$/,""),j:num(r[1])}))}
+ D.tbg=src.map(x=>({n:x.n,j:x.j}))}
+function carryT(){const s=sget(M),src=prevT(M),nm_=r=>String(r[0]).replace(/\.$/,""),names=new Set(),before=JSON.stringify(s.t);
+ (src||[]).forEach(r=>{if(!(r[0]||r[1]))return;const nm=nm_(r);names.add(nm);if((s.td||[]).includes(nm))return;const x=s.t.find(z=>nm_(z)==nm);
+  if(!x)s.t.push([r[0],r[1],2]);else if(x[2]===2)x[1]=r[1]});
+ s.t=s.t.filter(r=>r[2]!==2||names.has(nm_(r)));
+ if(JSON.stringify(s.t)!==before)SV(KS,saldo)}
 function syncTab(soft){const s=sget(M),nm_=r=>String(r[0]).replace(/\.$/,""),names=new Set(),before=JSON.stringify(s.t);
  D.tbg.forEach(x=>{const w=who(x.n),nm=w?w.k:String(x.n||"").trim();if(!nm)return;names.add(nm);const amt=x.j?fnum(Math.round(+x.j)):"",r=s.t.find(z=>nm_(z)==nm);
-  if(r){if(!soft||r[2]===1){if(x.j)r[1]=amt;r[2]=1}}else s.t.push([nm,amt,1])});
+  if(r){if(!soft||r[2]===1){if(x.j)r[1]=amt;r[2]=1}}else if(!soft||!(s.td||[]).includes(nm)){if(!soft&&s.td)s.td=s.td.filter(z=>z!==nm);s.t.push([nm,amt,1])}});
  s.t=s.t.filter(r=>!r[2]||names.has(nm_(r)));
  if(JSON.stringify(s.t)!==before)SV(KS,saldo)}
 const opt=(v,fn)=>SET.sh.map(x=>`<option value="${esc(x.k)}"${who(v)==x?" selected":""}>${fn(x)}</option>`).join("");
@@ -507,7 +515,7 @@ function calc(){const sh=SET.sh.map(x=>({...x,d:potOf(x)})),I={},X={};let K=0,KR
 let pg="in";const last=["in","sl"];
 const MODE={in:0,sv:0,sl:1,ex:1,sm:1,st:1};
 const SUB=[[["in","Input"],["sv","Tersimpan"]],[["sl","Saldo"],["ex","Pengeluaran"],["sm","Rekap"],["st","Penyaham"]]];
-function rr(){tbgSync();syncTab(true);if(pg==="sl")paintSaldo();else if(P[pg]){$("pgM").innerHTML=P[pg]();calc()}}
+function rr(){tbgSync();syncTab(true);carryT();if(pg==="sl")paintSaldo();else if(P[pg]){$("pgM").innerHTML=P[pg]();calc()}}
 function show(p){pg=p;const m=MODE[p];last[m]=p;SV("hk:pg",p);
  $("mode").querySelectorAll("button").forEach((b,i)=>b.classList.toggle("on",i===m));
  $("sub").innerHTML=SUB[m].map(([k,l])=>`<button data-k="${k}" class="${k===p?"on":""}">${k==="sv"?`Tersimpan (${getSaved().length})`:l}</button>`).join("");
